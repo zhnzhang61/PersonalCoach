@@ -182,6 +182,8 @@ class DataProcessor:
             'daily_checkins': os.path.join(data_dir, 'manual_inputs', 'daily_checkins.json'),
             'planned_workouts': os.path.join(data_dir, 'manual_inputs', 'planned_workouts.json'),
             'coaching_tips': os.path.join(data_dir, 'manual_inputs', 'coaching_tips.json'),
+            'strength_sessions': os.path.join(data_dir, 'manual_inputs', 'strength_sessions.json'),
+            'exercise_images': os.path.join(data_dir, 'exercise-images'),
             'ledger': os.path.join(data_dir, 'derived', 'daily_health_metrics.csv'),
             'weather': os.path.join(data_dir, 'weather'),
             'user_zones': os.path.join(data_dir, 'manual_inputs', 'user_zones.json'),
@@ -1019,6 +1021,83 @@ class DataProcessor:
         with open(self.paths['planned_workouts'], 'w') as f:
             json.dump(remaining, f, indent=2, ensure_ascii=False)
         return True
+
+    # ==========================================
+    # Strength sessions (movement guide with pictures)
+    # ==========================================
+    # Read-only for the app. The coach (Claude Code session) edits
+    # `manual_inputs/strength_sessions.json` and drops pictures into
+    # `exercise-images/`; no code change is needed to add a movement.
+    # File shape: {"updated", "note", "sessions": [{"key", "title",
+    # "focus", "duration_min", "summary", "exercises": [{"key", "name",
+    # "dose", "cues": [...], "images": [filename, ...], "image_note"}]}]}
+
+    _EXERCISE_IMAGE_NAME: ClassVar[re.Pattern] = re.compile(
+        r"^[A-Za-z0-9][A-Za-z0-9._-]{0,80}\.(jpg|jpeg|png|webp|svg)$"
+    )
+
+    def exercise_image_path(self, name: str) -> str | None:
+        """Absolute path of one exercise picture, or None when the name
+        is not a plain image filename or the file does not exist. The
+        name check (no slashes, no leading dot, known extension) is what
+        keeps the image endpoint from serving anything else on disk."""
+        if not isinstance(name, str) or not self._EXERCISE_IMAGE_NAME.match(name):
+            return None
+        root = os.path.realpath(self.paths['exercise_images'])
+        path = os.path.realpath(os.path.join(root, name))
+        if os.path.dirname(path) != root or not os.path.isfile(path):
+            return None
+        return path
+
+    def list_strength_sessions(self) -> dict:
+        """Strength sessions for the Training-tab guide card.
+
+        Each exercise carries `images` as [{"file", "url"}] — only
+        pictures that exist on disk, so the UI never renders a broken
+        image. A missing or malformed file yields an empty guide rather
+        than an error: the card then shows its empty state."""
+        raw = self.load_json_safe(self.paths['strength_sessions'])
+        if not isinstance(raw, dict):
+            raw = {}
+        sessions = []
+        for sess in raw.get("sessions") or []:
+            if not isinstance(sess, dict) or not sess.get("key"):
+                continue
+            exercises = []
+            for ex in sess.get("exercises") or []:
+                if not isinstance(ex, dict) or not ex.get("name"):
+                    continue
+                images = [
+                    {"file": f, "url": f"/api/exercise-images/{f}"}
+                    for f in (ex.get("images") or [])
+                    if self.exercise_image_path(f)
+                ]
+                exercises.append({
+                    "key": str(ex.get("key") or ex["name"]),
+                    "name": str(ex["name"]),
+                    "dose": str(ex.get("dose") or ""),
+                    "cues": [str(c) for c in (ex.get("cues") or []) if c],
+                    "image_note": ex.get("image_note") or None,
+                    "images": images,
+                })
+            minutes = sess.get("duration_min")
+            minutes = minutes if isinstance(minutes, (int, float)) else None
+            sessions.append({
+                "key": str(sess["key"]),
+                "title": str(sess.get("title") or sess["key"]),
+                "focus": sess.get("focus") or None,
+                "summary": sess.get("summary") or None,
+                "duration_min": minutes,
+                "duration_unit": "min",
+                "duration_display": f"{minutes:g} min" if minutes is not None else None,
+                "exercise_count": len(exercises),
+                "exercises": exercises,
+            })
+        return {
+            "updated": raw.get("updated") or None,
+            "note": raw.get("note") or None,
+            "sessions": sessions,
+        }
 
     # ==========================================
     # Coaching tips (distilled takeaways from coaching conversations)

@@ -124,7 +124,8 @@ Pages widen to `max-w-6xl` and go two-column with plain grid classes —
 DOM order is the phone order, so no page has a separate desktop tree:
 Health pairs what you enter with what the watch says, then the two 30-day
 charts; Activity shows two run cards per row; Training pairs volume chart
-with calendar and upcoming workouts with coaching tips; the run page puts
+with calendar and upcoming workouts with the strength guide (coaching
+tips span the width below); the run page puts
 the map beside the lap summary (the map grows to the summary's height),
 with charts (taller) and tables full-width below.
 
@@ -134,7 +135,7 @@ with charts (taller) and tables full-width below.
 |---|---|---|
 | Health | `/` | Today's check-in card, context-events card, readiness, recovery/sleep charts |
 | Activity | `/activity` | Run list + per-run detail (`/activity/[id]`): map (outdoor only) → run summary block → folded telemetry drawer (resp-vs-HR scatter + flippable resp×HR candles vs. own history) + "Ask AI about this run" |
-| Training | `/training` | Cycle overview, monthly chart, plan calendar, upcoming planned workouts (editable), coaching tips (read-only, coach-appended via `POST /api/coaching-tips`) |
+| Training | `/training` | Cycle overview, monthly chart, plan calendar, upcoming planned workouts (editable), strength sessions (read-only movement guide with pictures: `GET /api/strength-sessions` reads `data/manual_inputs/strength_sessions.json`, pictures come from `data/exercise-images/` via `GET /api/exercise-images/{name}`; the coach edits both, no code change to add a movement), coaching tips (read-only, coach-appended via `POST /api/coaching-tips`) |
 | Coach | `/coach` | Session-based chat thread (streaming), action pills, day dividers, live tool-call chips while the agent works (hidden once the answer lands) |
 | Setup | `/setup` | Garmin sync (source shown; official API by default), Strava connect, training blocks; pull-to-refresh runs a 7-day sync (the twice-daily LaunchAgent runs the official sync with a 30-day window) |
 
