@@ -12,7 +12,7 @@ from typing import Any, AsyncIterator, Literal
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import FileResponse, StreamingResponse
 # (FileResponse import removed alongside the legacy GET / route.)
 from pydantic import BaseModel, Field
 
@@ -1252,6 +1252,43 @@ def delete_coaching_tip(tip_id: str) -> dict[str, Any]:
     if not processor.delete_coaching_tip(tip_id):
         raise HTTPException(404, f"No coaching tip {tip_id}")
     return {"ok": True}
+
+
+# ---------------------------------------------------------------------------
+# Strength sessions — movement guide with pictures (Training tab).
+# Read-only here: the coach edits `data/manual_inputs/strength_sessions.json`
+# and adds pictures to `data/exercise-images/`. The image route serves only
+# plain image filenames from that one folder (see
+# DataProcessor.exercise_image_path).
+# ---------------------------------------------------------------------------
+
+_EXERCISE_IMAGE_TYPES = {
+    "jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png",
+    "webp": "image/webp", "svg": "image/svg+xml",
+}
+
+
+@app.get("/api/strength-sessions")
+def list_strength_sessions() -> dict[str, Any]:
+    return processor.list_strength_sessions()
+
+
+@app.get("/api/exercise-images/{name}")
+def exercise_image(name: str) -> FileResponse:
+    path = processor.exercise_image_path(name)
+    if not path:
+        raise HTTPException(404, f"No exercise image {name}")
+    return FileResponse(
+        path,
+        media_type=_EXERCISE_IMAGE_TYPES[name.rsplit(".", 1)[-1].lower()],
+        headers={
+            "Cache-Control": "private, max-age=86400",
+            "X-Content-Type-Options": "nosniff",
+            # An SVG opened directly is a document; forbid it from
+            # running script or loading anything.
+            "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'",
+        },
+    )
 
 
 def _parse_updated_at(ts: str | None) -> datetime.datetime:

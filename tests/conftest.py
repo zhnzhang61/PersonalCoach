@@ -215,6 +215,9 @@ def _build_processor_mock(tmp_dir: str = "/tmp/personalcoach_test") -> MagicMock
     m.build_ai_context.return_value = None
     m.save_run_chat_message.return_value = None
     m.compile_health_ledger.return_value = []
+    # Strength guide (read-only card on the Training tab).
+    m.list_strength_sessions.return_value = {"updated": None, "note": None, "sessions": []}
+    m.exercise_image_path.return_value = None
     return m
 
 

@@ -116,7 +116,7 @@ Tailwind。iPhone 优先布局。
 `max-w-6xl`，用普通的 grid class 变成双列——DOM 顺序就是手机上的顺序，所以
 没有哪个页面有单独的桌面版结构：Health 把你填的和手表测的并排，下面是两张
 30 天图表；Activity 每 row 两张 run 卡片；Training 把跑量图和日历并排、待跑
-课表和 coaching tips 并排；run 页面把地图放在每圈摘要旁边（地图长到和摘要
+课表和力量课图解并排（coaching tips 在下面占满宽度）；run 页面把地图放在每圈摘要旁边（地图长到和摘要
 一样高），曲线（更高）和表格在下面占满宽度。
 
 **五个 tab：**
@@ -125,7 +125,7 @@ Tailwind。iPhone 优先布局。
 |---|---|---|
 | Health | `/` | 今日 check-in 卡、context-events 卡、readiness、恢复/睡眠图表 |
 | Activity | `/activity` | 跑步列表 + 单次详情（`/activity/[id]`）：地图（仅户外）→ run 汇总块 → 折叠的遥测抽屉（呼吸-心率散点 + 可翻转的呼吸×心率蜡烛图，对比自身历史）+ "Ask AI about this run" |
-| Training | `/training` | 周期总览、月度图、计划日历、未来计划训练（可编辑）、coaching tips（只读，coach 经 `POST /api/coaching-tips` 追加） |
+| Training | `/training` | 周期总览、月度图、计划日历、未来计划训练（可编辑）、力量课图解（只读：`GET /api/strength-sessions` 读 `data/manual_inputs/strength_sessions.json`，图片在 `data/exercise-images/`，经 `GET /api/exercise-images/{name}` 提供；两处都由 coach 维护，加动作不用改代码）、coaching tips（只读，coach 经 `POST /api/coaching-tips` 追加） |
 | Coach | `/coach` | session 制聊天线程（流式）、action pills、day dividers、agent 工作时实时显示工具调用 chips（答案落地后隐藏） |
 | Setup | `/setup` | Garmin 同步（显示数据源，默认官方 API）、Strava 连接、训练周期；下拉刷新触发 7 天窗口同步（每天两次的 LaunchAgent 跑官方同步，30 天窗口） |
 

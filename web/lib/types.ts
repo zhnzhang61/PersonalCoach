@@ -937,3 +937,38 @@ export interface CoachHistoryResponse {
   thread_id: string;
   messages: CoachMessage[];
 }
+
+// Strength-session guide (Training tab). Read-only: the coach edits
+// `data/manual_inputs/strength_sessions.json` and adds pictures to
+// `data/exercise-images/`. `GET /api/strength-sessions`.
+export interface StrengthExerciseImage {
+  file: string;
+  url: string; // same-origin, proxied to the API
+}
+
+export interface StrengthExercise {
+  key: string;
+  name: string;
+  dose: string; // e.g. "3×6 每侧" — empty string when not set
+  cues: string[];
+  image_note: string | null; // how the picture differs from the prescription
+  images: StrengthExerciseImage[]; // only files that exist on disk
+}
+
+export interface StrengthSession {
+  key: string;
+  title: string;
+  focus: string | null;
+  summary: string | null;
+  duration_min: number | null;
+  duration_unit: "min";
+  duration_display: string | null;
+  exercise_count: number;
+  exercises: StrengthExercise[];
+}
+
+export interface StrengthSessionsResponse {
+  updated: string | null;
+  note: string | null;
+  sessions: StrengthSession[];
+}
