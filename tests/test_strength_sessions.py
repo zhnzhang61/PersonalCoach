@@ -90,6 +90,17 @@ def test_image_path_accepts_plain_image(dp):
     assert dp.exercise_image_path("pogo-1.svg") == os.path.realpath(path)
 
 
+def test_uppercase_extension_is_listed_and_served(client, dp, monkeypatch):
+    """Codex P2 on #128: `squat.JPG` used to be dropped silently."""
+    _image(dp, "IMG_1234.JPG")
+    assert dp.exercise_image_path("IMG_1234.JPG")
+    _write(dp, {"sessions": [{"key": "A", "exercises": [{"name": "深蹲", "images": ["IMG_1234.JPG"]}]}]})
+    assert dp.list_strength_sessions()["sessions"][0]["exercises"][0]["images"][0]["file"] == "IMG_1234.JPG"
+    monkeypatch.setattr(api_server, "processor", dp)
+    r = client.get("/api/exercise-images/IMG_1234.JPG")
+    assert r.status_code == 200 and r.headers["content-type"] == "image/jpeg"
+
+
 def test_endpoints(client, dp, monkeypatch):
     _image(dp, "squat-1.jpg")
     _image(dp, "pogo-1.svg", b"<svg xmlns='http://www.w3.org/2000/svg'/>")

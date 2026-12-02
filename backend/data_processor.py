@@ -1033,7 +1033,8 @@ class DataProcessor:
     # "dose", "cues": [...], "images": [filename, ...], "image_note"}]}]}
 
     _EXERCISE_IMAGE_NAME: ClassVar[re.Pattern] = re.compile(
-        r"^[A-Za-z0-9][A-Za-z0-9._-]{0,80}\.(jpg|jpeg|png|webp|svg)$"
+        r"^[A-Za-z0-9][A-Za-z0-9._-]{0,80}\.(jpg|jpeg|png|webp|svg)$",
+        re.IGNORECASE,  # phone exports are often `IMG_1234.JPG`
     )
 
     def exercise_image_path(self, name: str) -> str | None:
