@@ -22,15 +22,17 @@ const nextConfig: NextConfig = {
   // Hosts allowed to load Next.js dev resources (HMR, /_next/* chunks). Without
   // this, requests from the Mac's Tailscale name/IP are blocked by Next 16's
   // dev-origin guard, leaving the iPhone client stuck on skeletons because
-  // dev-only assets never finish loading. Wildcards cover whatever ts.net
-  // hostname the Tailscale account ends up assigning.
+  // dev-only assets never finish loading. The ts.net entry must be "**":
+  // the MagicDNS name is <machine>.<tailnet>.ts.net (two labels in front
+  // of ts.net) and Next's "*" matches exactly one label, so "*.ts.net"
+  // never matched it and the phone got skeletons over Tailscale.
   allowedDevOrigins: [
     "zhans-macbook-pro",
     // Bonjour/mDNS name — the phone bookmark uses this so it survives
     // DHCP giving the Mac a new IP; without it the .local origin is
     // blocked and the phone sees skeletons only.
     "zhans-macbook-pro.local",
-    "*.ts.net",
+    "**.ts.net",
     "100.110.119.107",
     // Local Wi-Fi IP — phone-on-LAN access during dev.
     "192.168.1.227",
