@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Loader2, Trash2, X } from "lucide-react";
 import { apiDelete, apiPost, apiPut } from "@/lib/api";
@@ -19,6 +19,13 @@ import { cn } from "@/lib/utils";
 // the backend: only the fields the user actually changed get sent
 // (PUT), or the whole shape on POST. The backend dual-writes Google
 // Cal on both paths.
+//
+// Layout: on a phone the editor takes the whole screen (header and
+// action bar stay put, the fields scroll between them) because the
+// notes carry the full session description and a half-height sheet
+// showed only three lines of it. From `sm` up it is a centred dialog.
+// The notes box grows with its text, so the whole description is
+// readable without scrolling inside a small box.
 //
 // Delete is only shown in edit mode (you can't delete what hasn't
 // been created). Confirmation gate is intentionally light — single-
@@ -92,6 +99,16 @@ export function EditWorkoutModal({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
+
+  // Grow the notes box to fit its text. Height is reset first so the
+  // box can also shrink when text is removed.
+  const notesRef = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const el = notesRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight + 2}px`;
+  }, [form.notes]);
 
   // Parse a target-pace input that may be either decimal min/mi
   // ("7.5") or mm:ss ("7:30"). Runners naturally read pace as mm:ss
@@ -188,14 +205,14 @@ export function EditWorkoutModal({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center"
+      className="fixed inset-0 z-50 flex items-stretch justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-6"
       onClick={(e) => {
         // Click on backdrop (not the panel) closes the modal.
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-xl bg-card p-5 shadow-xl sm:rounded-xl sm:p-6">
-        <div className="mb-4 flex items-start justify-between">
+      <div className="flex h-dvh w-full flex-col bg-card shadow-xl sm:h-auto sm:max-h-[90vh] sm:max-w-2xl sm:rounded-xl">
+        <div className="flex shrink-0 items-start justify-between border-b border-border px-5 pb-3 pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-6 sm:pt-5">
           <div>
             <h2 className="font-heading text-lg font-semibold">
               {mode === "create" ? "Schedule workout" : "Edit workout"}
@@ -209,14 +226,14 @@ export function EditWorkoutModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full p-1 text-muted-foreground transition-colors hover:bg-muted/40"
+            className="rounded-full p-2 text-muted-foreground transition-colors hover:bg-muted/40"
             aria-label="Close"
           >
-            <X className="size-4" />
+            <X className="size-5" />
           </button>
         </div>
 
-        <div className="space-y-3">
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4 sm:px-6">
           <Field label="Date">
             <input
               type="date"
@@ -316,15 +333,19 @@ export function EditWorkoutModal({
               onChange={(e) =>
                 setForm((f) => ({ ...f, notes: e.target.value }))
               }
+              ref={notesRef}
               placeholder="workout description, cues…"
-              rows={3}
-              className="w-full resize-none rounded-md border border-border bg-background px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-warm-accent/40"
+              rows={6}
+              // text-base on phones: the description is the main thing
+              // read here, and iOS zooms the page when a focused field
+              // is under 16px.
+              className="w-full resize-none overflow-hidden rounded-md border border-border bg-background px-3 py-2 text-base leading-relaxed shadow-sm focus:outline-none focus:ring-2 focus:ring-warm-accent/40 sm:text-sm sm:leading-relaxed"
             />
           </Field>
         </div>
 
         {(save.isError || del.isError) && (
-          <p className="mt-3 text-xs text-rose-600 dark:text-rose-400">
+          <p className="shrink-0 px-5 pt-2 text-xs text-rose-600 dark:text-rose-400 sm:px-6">
             {/* Show BOTH errors when both fired (the race the
                 disabled-state below now prevents — but defensive in
                 case the guard ever regresses). */}
@@ -337,7 +358,7 @@ export function EditWorkoutModal({
           </p>
         )}
 
-        <div className="mt-5 flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2 border-t border-border px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pb-4">
           {mode === "edit" && (
             <button
               type="button"
