@@ -207,7 +207,7 @@ function WorkoutRow({ workout, today, onClick }: WorkoutRowProps) {
           </div>
         )}
         {workout.notes && (
-          <p className="line-clamp-2 text-xs text-muted-foreground">
+          <p className="line-clamp-3 whitespace-pre-line text-xs text-muted-foreground">
             {workout.notes}
           </p>
         )}
