@@ -37,6 +37,38 @@ export const SHEET_BAR_STRIP =
 export const SHEET_BODY =
   "min-h-0 flex-1 overflow-y-auto px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4 sm:px-6";
 
+// A sheet whose content brings its own SheetBar as the first child
+// (ManualActivityForm, EditRunForm). Closes on a backdrop click.
+export function FormSheet({
+  onClose,
+  label,
+  children,
+}: {
+  onClose: () => void;
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={label}
+      className={SHEET_BACKDROP}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className={SHEET_PANEL}>
+        <div
+          className={`${SHEET_BODY} pt-[max(0.5rem,env(safe-area-inset-top))] sm:pt-2`}
+        >
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function FormGroup({
   children,
   className,
@@ -129,6 +161,50 @@ export function DateRow({
           // Desktop browsers only open the calendar from the (now
           // invisible) icon; ask for it. Not available everywhere, and
           // it throws without a user gesture.
+          try {
+            e.currentTarget.showPicker?.();
+          } catch {
+            /* the control still works by keyboard */
+          }
+        }}
+      />
+    </label>
+  );
+}
+
+// Optional time of day ("7:30 PM"); empty means not set.
+export function TimeRow({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  let shown = "Not set";
+  if (/^\d{2}:\d{2}/.test(value)) {
+    const [h, m] = value.split(":").map(Number);
+    const d = new Date(2000, 0, 1, h, m);
+    shown = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  }
+  return (
+    <label className={FORM_ROW}>
+      <span className="shrink-0 text-body">{label}</span>
+      <span
+        className={
+          value ? "text-body tabular-nums" : "text-body text-muted-foreground"
+        }
+      >
+        {shown}
+      </span>
+      <input
+        type="time"
+        aria-label={label}
+        className={NATIVE_OVERLAY}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onClick={(e) => {
           try {
             e.currentTarget.showPicker?.();
           } catch {

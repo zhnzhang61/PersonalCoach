@@ -1,9 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { Trash2, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import {
+  BAR_ACTION,
+  BAR_ACTION_PRIMARY,
+  DateRow,
+  DeleteGroup,
+  FormGroup,
+  SheetBar,
+  TextRow,
+  TimeRow,
+} from "@/components/ui/form-rows";
+import { Segmented } from "@/components/ui/segmented";
 import type { ManualActivityType } from "@/lib/types";
 
 const TYPES: { value: ManualActivityType; label: string }[] = [
@@ -71,6 +79,7 @@ export function ManualActivityForm({
     initial?.distance_mi != null ? String(initial.distance_mi) : "",
   );
   const [startTime, setStartTime] = useState(initial?.start_time ?? "");
+  const [confirmDel, setConfirmDel] = useState(false);
   const showDistance = type === "run" || type === "swim";
 
   const submit = () => {
@@ -86,86 +95,74 @@ export function ManualActivityForm({
     });
   };
 
+  // Grouped form (type system v2): Cancel and Save either side of the
+  // title, one field per row, Delete as its own group with a confirm.
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold">{title}</h3>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="text-muted-foreground hover:text-foreground"
-          aria-label="Close"
-        >
-          <X className="size-4" />
-        </button>
-      </div>
-
-      <div className="flex flex-wrap gap-1.5">
-        {TYPES.map((t) => (
+    <div className="space-y-4">
+      <SheetBar
+        title={title}
+        left={
           <button
-            key={t.value}
             type="button"
-            onClick={() => setType(t.value)}
-            className={
-              "rounded-md border px-3 py-1.5 text-xs font-medium transition-colors " +
-              (type === t.value
-                ? "border-foreground bg-foreground text-background"
-                : "border-border bg-background text-muted-foreground hover:text-foreground")
-            }
+            onClick={onCancel}
+            disabled={pending || deletePending}
+            className={BAR_ACTION}
           >
-            {t.label}
+            Cancel
           </button>
-        ))}
-      </div>
+        }
+        right={
+          <button
+            type="button"
+            onClick={submit}
+            disabled={pending || deletePending}
+            className={BAR_ACTION_PRIMARY}
+          >
+            {pending ? "Saving…" : saveLabel}
+          </button>
+        }
+      />
 
-      <div className="grid grid-cols-2 gap-2">
-        <label className="flex flex-col gap-1">
-          <span className="eyebrow text-[10px]">Date</span>
-          <Input
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-          />
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className="eyebrow text-[10px]">Start time (optional)</span>
-          <Input
-            type="time"
-            value={startTime ?? ""}
-            onChange={(e) => setStartTime(e.target.value)}
-          />
-        </label>
-      </div>
+      <Segmented
+        label="Activity type"
+        options={TYPES}
+        value={type}
+        onChange={setType}
+      />
 
-      <div className="grid grid-cols-2 gap-2">
-        <label className="flex flex-col gap-1">
-          <span className="eyebrow text-[10px]">Duration (min)</span>
-          <Input
-            type="number"
-            inputMode="decimal"
-            placeholder="optional"
-            value={duration}
-            onChange={(e) => setDuration(e.target.value)}
-          />
-        </label>
+      <FormGroup>
+        <DateRow label="Date" value={date} onChange={setDate} />
+        <TimeRow
+          label="Start time"
+          value={startTime ?? ""}
+          onChange={setStartTime}
+        />
+        <TextRow
+          label="Duration"
+          value={duration}
+          onChange={setDuration}
+          placeholder="None"
+          suffix="min"
+          inputMode="decimal"
+        />
         {showDistance && (
-          <label className="flex flex-col gap-1">
-            <span className="eyebrow text-[10px]">Distance (mi)</span>
-            <Input
-              type="number"
-              inputMode="decimal"
-              placeholder="optional"
-              value={distance}
-              onChange={(e) => setDistance(e.target.value)}
-            />
-          </label>
+          <TextRow
+            label="Distance"
+            value={distance}
+            onChange={setDistance}
+            placeholder="None"
+            suffix="mi"
+            inputMode="decimal"
+          />
         )}
-      </div>
+      </FormGroup>
 
-      <label className="flex flex-col gap-1">
-        <span className="eyebrow text-[10px]">Description</span>
+      <label className="block space-y-2">
+        <span className="px-1 text-callout text-muted-foreground">
+          Description
+        </span>
         <textarea
-          className="min-h-[72px] w-full rounded-md border border-border bg-background px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-warm-accent/40"
+          className="min-h-24 w-full resize-none rounded-xl bg-muted/60 px-4 py-3 text-body outline-none placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring"
           value={desc}
           onChange={(e) => setDesc(e.target.value)}
           placeholder="What did you do?"
@@ -173,29 +170,22 @@ export function ManualActivityForm({
       </label>
 
       {error && (
-        <p className="text-xs text-rose-700 dark:text-rose-300">{error}</p>
+        <p className="px-1 text-callout text-rose-700 dark:text-rose-300">
+          {error}
+        </p>
       )}
 
-      <div className="flex items-center gap-2">
-        <Button
-          className="flex-1"
-          disabled={pending || deletePending}
-          onClick={submit}
-        >
-          {pending ? "Saving…" : saveLabel}
-        </Button>
-        {onDelete && (
-          <button
-            type="button"
-            onClick={onDelete}
-            disabled={pending || deletePending}
-            className="rounded-md border border-rose-500/30 bg-rose-500/10 p-2 text-rose-700 transition-colors hover:bg-rose-500/20 disabled:opacity-50 dark:text-rose-300"
-            aria-label="Delete activity"
-          >
-            <Trash2 className="size-4" />
-          </button>
-        )}
-      </div>
+      {onDelete && (
+        <DeleteGroup
+          label="Delete activity"
+          confirming={confirmDel}
+          onAsk={() => setConfirmDel(true)}
+          onCancel={() => setConfirmDel(false)}
+          onConfirm={onDelete}
+          pending={deletePending}
+          disabled={pending}
+        />
+      )}
     </div>
   );
 }

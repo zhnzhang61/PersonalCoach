@@ -1,9 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { Dumbbell, Footprints, Sparkles, Waves } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import {
+  ChevronRight,
+  Dumbbell,
+  Footprints,
+  Sparkles,
+  Waves,
+} from "lucide-react";
+import { Surface } from "@/components/ui/section";
 import { fmtDate } from "@/lib/format";
 import type { ManualActivity } from "@/lib/types";
 
@@ -25,43 +30,36 @@ export function ManualActivityCard({ activity }: { activity: ManualActivity }) {
   };
   const Icon = meta.Icon;
 
+  const facts = [
+    fmtDate(activity.date, "EEE MMM d"),
+    activity.distance_mi != null ? `${activity.distance_mi.toFixed(2)} mi` : null,
+    activity.duration_min != null ? `${activity.duration_min} min` : null,
+  ].filter(Boolean);
   return (
     <Link
       href={`/activity/manual/${encodeURIComponent(activity.id)}`}
-      className="block rounded-xl transition-colors hover:bg-muted/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-warm-accent/40"
+      className="block rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <Card>
-        <CardContent className="flex items-start gap-3 p-4">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted/60">
+      <Surface className="transition-colors hover:bg-muted/30">
+        <div className="flex items-start gap-3 p-4">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted">
             <Icon className="size-5 text-muted-foreground" aria-hidden />
           </div>
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-semibold">{meta.label}</span>
-              <span className="text-xs text-muted-foreground">
-                {fmtDate(activity.date, "EEE MMM d")}
-              </span>
-            </div>
-            {(activity.distance_mi != null || activity.duration_min != null) && (
-              <div className="flex flex-wrap gap-1.5">
-                {activity.distance_mi != null && (
-                  <Badge variant="outline" className="text-[10px] font-normal">
-                    {activity.distance_mi.toFixed(2)} mi
-                  </Badge>
-                )}
-                {activity.duration_min != null && (
-                  <Badge variant="outline" className="text-[10px] font-normal">
-                    {activity.duration_min} min
-                  </Badge>
-                )}
-              </div>
-            )}
+          <div className="min-w-0 flex-1">
+            <p className="text-body font-semibold">{meta.label}</p>
+            <p className="text-callout tabular-nums text-muted-foreground">
+              {facts.join(" · ")}
+            </p>
             {activity.desc && (
-              <p className="text-xs text-muted-foreground">{activity.desc}</p>
+              <p className="mt-1 text-callout">{activity.desc}</p>
             )}
           </div>
-        </CardContent>
-      </Card>
+          <ChevronRight
+            className="mt-0.5 size-5 shrink-0 text-muted-foreground"
+            aria-hidden
+          />
+        </div>
+      </Surface>
     </Link>
   );
 }

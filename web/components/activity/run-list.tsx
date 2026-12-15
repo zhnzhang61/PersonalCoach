@@ -7,6 +7,7 @@ import type {
   RunActivity,
   RunsResponse,
 } from "@/lib/types";
+import { Surface, SurfaceMessage } from "@/components/ui/section";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RunCard } from "@/components/activity/run-card";
 import { ManualActivityCard } from "@/components/activity/manual-activity-card";
@@ -40,9 +41,20 @@ export function RunList() {
   if (weekLoading || runsQuery.isLoading || manualQuery.isLoading) {
     return (
       <div className="space-y-3">
-        <Skeleton className="h-24 w-full" />
-        <Skeleton className="h-24 w-full" />
+        <Skeleton className="h-24 w-full rounded-2xl" />
+        <Skeleton className="h-24 w-full rounded-2xl" />
       </div>
+    );
+  }
+
+  if (runsQuery.isError || manualQuery.isError) {
+    const err = (runsQuery.error ?? manualQuery.error) as Error | null;
+    return (
+      <Surface>
+        <SurfaceMessage tone="error">
+          Could not load activities: {err?.message ?? "please retry."}
+        </SurfaceMessage>
+      </Surface>
     );
   }
 
@@ -64,9 +76,9 @@ export function RunList() {
 
   if (items.length === 0) {
     return (
-      <div className="rounded-md border border-border bg-muted/30 p-6 text-center text-sm text-muted-foreground">
-        No activities logged this week yet.
-      </div>
+      <Surface>
+        <SurfaceMessage>No activities logged this week yet.</SurfaceMessage>
+      </Surface>
     );
   }
 

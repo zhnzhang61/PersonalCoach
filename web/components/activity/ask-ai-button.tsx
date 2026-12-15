@@ -114,17 +114,17 @@ export function AskAiButton({ activityId, runDate, runName }: Props) {
         type="button"
         onClick={onClick}
         disabled={pending}
-        className="inline-flex items-center gap-1.5 rounded-full border border-warm-accent/40 bg-warm-accent/10 px-3.5 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-warm-accent/20 disabled:opacity-50 disabled:cursor-not-allowed"
+        className="inline-flex min-h-11 items-center gap-2 rounded-full bg-warm-bg/60 px-4 text-callout font-medium text-warm-fg ring-1 ring-warm-accent/30 transition-colors hover:bg-warm-bg/80 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {pending ? (
           <Loader2 className="size-4 animate-spin" aria-hidden />
         ) : (
           <Sparkles className="size-4" aria-hidden />
         )}
-        {pending ? "Asking coach…" : "Ask AI about this run"}
+        {pending ? "Asking the coach…" : "Ask the coach about this run"}
       </button>
       {errorMsg && (
-        <p className="text-xs text-rose-700 dark:text-rose-300">{errorMsg}</p>
+        <p className="text-callout text-rose-700 dark:text-rose-300">{errorMsg}</p>
       )}
     </div>
   );

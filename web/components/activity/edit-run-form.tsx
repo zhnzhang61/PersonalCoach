@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check } from "lucide-react";
 import { apiGet, apiPut } from "@/lib/api";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import {
+  BAR_ACTION,
+  BAR_ACTION_PRIMARY,
+  SheetBar,
+} from "@/components/ui/form-rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import type {
   LapsResponse,
@@ -136,82 +138,93 @@ export function EditRunForm({ run, onClose }: Props) {
 
   // Embedded inside RunCard now (no outer Card wrapper). Caller is
   // responsible for visual chrome / Separator above this block.
+  const saveBlocked =
+    mutation.isPending ||
+    lapsQuery.isLoading ||
+    laps.length === 0 ||
+    suggestionPending;
+
   return (
     <div className="space-y-4">
-      <label className="flex flex-col gap-1">
-        <span className="eyebrow text-xs">Name</span>
-        <Input
-          className="text-base"
+      <SheetBar
+        title="Edit run"
+        left={
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={mutation.isPending}
+            className={BAR_ACTION}
+          >
+            Cancel
+          </button>
+        }
+        right={
+          <button
+            type="button"
+            onClick={onSave}
+            disabled={saveBlocked}
+            className={BAR_ACTION_PRIMARY}
+          >
+            {mutation.isPending ? "Saving…" : "Save"}
+          </button>
+        }
+      />
+
+      <label className="block space-y-2">
+        <span className="px-1 text-callout text-muted-foreground">Name</span>
+        <input
+          className="min-h-12 w-full rounded-xl bg-muted/60 px-4 text-body outline-none focus-visible:ring-2 focus-visible:ring-ring"
           value={name}
           onChange={(e) => setNameEdit(e.target.value)}
         />
       </label>
 
-      <label className="flex flex-col gap-1">
-        <span className="eyebrow text-xs">Notes</span>
+      <label className="block space-y-2">
+        <span className="px-1 text-callout text-muted-foreground">Notes</span>
         <textarea
-          className="min-h-[80px] w-full rounded-md border border-border bg-background px-3 py-2 text-base shadow-sm focus:outline-none focus:ring-2 focus:ring-warm-accent/40"
+          className="min-h-24 w-full resize-none rounded-xl bg-muted/60 px-4 py-3 text-body outline-none placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring"
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
-          placeholder="Subjective notes — how it felt, aches, pacing thoughts."
+          placeholder="How it felt, aches, pacing thoughts."
         />
       </label>
 
-      {lapsQuery.isLoading ? (
-        <div className="space-y-2">
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-10 w-full" />
-        </div>
-      ) : laps.length === 0 ? (
-        <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-300">
-          No lap data found for this run. (Try syncing splits in Setup.)
-        </div>
-      ) : (
-        <div className="rounded-md border border-border bg-muted/10 p-3">
-          <EffortPaintEditor
-            run={run}
-            laps={laps}
-            categories={laps.map((_, i) => categoryAt(i))}
-            onPaint={paintLaps}
-            onSetAll={setAllCategories}
-          />
-        </div>
-      )}
+      <div className="space-y-2">
+        <p className="px-1 text-callout text-muted-foreground">Effort by lap</p>
+        {lapsQuery.isLoading ? (
+          <div className="space-y-2">
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+          </div>
+        ) : laps.length === 0 ? (
+          <p className="rounded-xl bg-amber-500/10 p-4 text-callout text-amber-700 dark:text-amber-300">
+            No lap data found for this run. Try syncing in Setup.
+          </p>
+        ) : (
+          <div className="rounded-xl bg-muted/60 p-3">
+            <EffortPaintEditor
+              run={run}
+              laps={laps}
+              categories={laps.map((_, i) => categoryAt(i))}
+              onPaint={paintLaps}
+              onSetAll={setAllCategories}
+            />
+          </div>
+        )}
+      </div>
 
       {mutation.isError && (
-        <p className="text-sm text-rose-700 dark:text-rose-300">
+        <p className="px-1 text-callout text-rose-700 dark:text-rose-300">
           Save failed: {(mutation.error as Error).message}
         </p>
       )}
       {mutation.isSuccess && stravaProblem(mutation.data.strava) && (
-        <p className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-300">
-          Saved here. Strava title not updated: {stravaProblem(mutation.data.strava)}
+        <p className="rounded-xl bg-amber-500/10 p-4 text-callout text-amber-700 dark:text-amber-300">
+          Saved here. Strava title not updated:{" "}
+          {stravaProblem(mutation.data.strava)}
         </p>
       )}
-
-      <div className="flex gap-2">
-        <Button
-          className="flex-1 gap-1.5"
-          onClick={onSave}
-          disabled={
-            mutation.isPending ||
-            lapsQuery.isLoading ||
-            laps.length === 0 ||
-            suggestionPending
-          }
-        >
-          <Check className="size-4" />
-          {mutation.isPending ? "Saving…" : "Save"}
-        </Button>
-        <Button
-          variant="outline"
-          onClick={onClose}
-          disabled={mutation.isPending}
-        >
-          Cancel
-        </Button>
-      </div>
     </div>
   );
 }

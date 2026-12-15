@@ -1,11 +1,14 @@
 "use client";
 
 import { use, useRef, useState } from "react";
-import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ExternalLink, Pencil, X } from "lucide-react";
+import { ChevronDown, ExternalLink } from "lucide-react";
 import { apiGet } from "@/lib/api";
+import { DetailHeader } from "@/components/detail-header";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { FormSheet } from "@/components/ui/form-rows";
+import { Surface, SurfaceMessage } from "@/components/ui/section";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fmtDate } from "@/lib/format";
 import type {
@@ -76,7 +79,7 @@ export default function ActivityDetailPage({
 
   if (detailQuery.isLoading) {
     return (
-      <div className="mx-auto w-full max-w-4xl px-5 pt-8 pb-12 sm:px-8 lg:max-w-6xl">
+      <div className="type-v2 mx-auto w-full max-w-4xl px-5 pb-12 pt-3 sm:px-8 sm:pt-6 lg:max-w-6xl">
         <Skeleton className="mb-6 h-6 w-32" />
         <Skeleton className="mb-3 h-10 w-2/3" />
         <Skeleton className="mb-2 h-4 w-1/2" />
@@ -88,17 +91,15 @@ export default function ActivityDetailPage({
 
   if (detailQuery.isError || !run) {
     return (
-      <div className="mx-auto w-full max-w-4xl px-5 pt-8 pb-12 sm:px-8 lg:max-w-6xl">
-        <Link
-          href="/activity"
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="size-4" />
-          Back to activities
-        </Link>
-        <p className="mt-6 rounded-md border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-700 dark:text-rose-300">
-          Could not load this activity.
-        </p>
+      <div className="type-v2 mx-auto w-full max-w-4xl px-5 pb-12 pt-3 sm:px-8 sm:pt-6 lg:max-w-6xl">
+        <DetailHeader backHref="/activity" backLabel="Activity" />
+        <div className="mt-4">
+          <Surface>
+            <SurfaceMessage tone="error">
+              Could not load this activity.
+            </SurfaceMessage>
+          </Surface>
+        </div>
       </div>
     );
   }
@@ -123,74 +124,48 @@ export default function ActivityDetailPage({
   if (w?.humidity_pct != null) weatherSegments.push(`${w.humidity_pct}% humidity`);
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-5 pt-8 pb-12 sm:px-8 lg:max-w-6xl">
-      <div className="mb-4 flex items-center justify-between">
-        <Link
-          href="/activity"
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="size-4" />
-          Back to activities
-        </Link>
-        <div className="flex items-center gap-2">
-        {stravaQuery.data?.connected && (
-          // A plain link to a redirecting endpoint, not a fetch: the tap
-          // has to be a real navigation for iOS to open the Strava app.
-          <a
-            href={`/api/runs/${activityId}/strava/open`}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted/40"
-          >
-            <ExternalLink className="size-4" />
-            Strava
-          </a>
-        )}
-        <button
-          type="button"
-          onClick={() => setEditing((v) => !v)}
-          className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted/40"
-          aria-expanded={editing}
-        >
-          {editing ? (
-            <>
-              <X className="size-4" />
-              Close
-            </>
-          ) : (
-            <>
-              <Pencil className="size-4" />
+    <div className="type-v2 mx-auto w-full max-w-4xl px-5 pb-12 pt-3 sm:px-8 sm:pt-6 lg:max-w-6xl">
+      <DetailHeader
+        backHref="/activity"
+        backLabel="Activity"
+        title={name}
+        meta={[datePart, ...weatherSegments].join(" · ")}
+        actions={
+          <>
+            {stravaQuery.data?.connected && (
+              <a
+                href={`/api/runs/${activityId}/strava/open`}
+                target="_blank"
+                rel="noreferrer"
+                data-slot="button"
+                className={buttonVariants({ variant: "outline" })}
+              >
+                <ExternalLink className="size-4" />
+                Strava
+              </a>
+            )}
+            <Button variant="outline" onClick={() => setEditing(true)}>
               Edit
-            </>
-          )}
-        </button>
-        </div>
-      </div>
-
-      <div className="space-y-1">
-        <h1 className="font-heading text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
-          {name}
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          {[datePart, ...weatherSegments].join(" · ")}
-        </p>
-        {/* Distance/elevation and the per-effort chips all live inside
-            RunSummaryBlock now — header carries only name/date/weather. */}
-      </div>
+            </Button>
+          </>
+        }
+      />
 
       {editing && (
-        <div className="mt-5 rounded-md border border-border bg-muted/20 p-4">
+        <FormSheet label="Edit run" onClose={() => setEditing(false)}>
           <EditRunForm run={run} onClose={() => setEditing(false)} />
-        </div>
+        </FormSheet>
       )}
 
       {meta.notes ? (
-        <p className="mt-5 whitespace-pre-wrap rounded-md border border-border bg-muted/20 p-3 text-sm">
-          {meta.notes}
-        </p>
+        <div className="mt-4">
+          <Surface>
+            <p className="whitespace-pre-wrap p-4 text-body">{meta.notes}</p>
+          </Surface>
+        </div>
       ) : null}
 
-      <div className="mt-5">
+      <div className="mt-4">
         <AskAiButton
           activityId={activityId}
           runDate={dateStr ?? null}
@@ -198,7 +173,7 @@ export default function ActivityDetailPage({
         />
       </div>
 
-      <div className="mt-6 space-y-4">
+      <div className="mt-6 space-y-6">
         {/* Block 1: map for outdoor runs; treadmill runs have no GPS, so
             no block at all. Block 2 (RunSummaryBlock) is the one shared
             module: headline stats + effort chips + per-lap effort bars —
@@ -276,15 +251,24 @@ function TelemetrySection({
   return (
     <>
       <RunVerdicts activityId={activityId} onAnchorClick={onAnchorClick} />
-      <div className="rounded-md border border-border" ref={drawerRef}>
+      <div
+        className="overflow-hidden rounded-2xl bg-card ring-1 ring-foreground/10"
+        ref={drawerRef}
+      >
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="flex w-full items-center justify-between px-4 py-3 text-sm text-muted-foreground hover:text-foreground"
+          className="flex min-h-12 w-full items-center justify-between gap-3 px-4 text-left"
           aria-expanded={open}
         >
-          <span>Detailed telemetry</span>
-          <span aria-hidden>{open ? "\u25be" : "\u25b8"}</span>
+          <span className="text-body font-semibold">Telemetry</span>
+          <ChevronDown
+            className={
+              "size-5 shrink-0 text-muted-foreground transition-transform" +
+              (open ? " rotate-180" : "")
+            }
+            aria-hidden
+          />
         </button>
         {open && (
           <div className="border-t border-border p-3">

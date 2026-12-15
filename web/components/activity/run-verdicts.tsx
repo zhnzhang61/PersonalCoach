@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
+import { Surface, SurfaceMessage } from "@/components/ui/section";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 import { apiGet } from "@/lib/api";
 import type { RunVerdict, VerdictsResponse } from "@/lib/types";
 
@@ -34,34 +36,38 @@ function VerdictRow({
   const clickable = v.anchor != null && onAnchorClick != null;
   const chip =
     v.status === "attention" ? (
-      <span className="shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 text-xs text-amber-700 dark:text-amber-300">
+      <span className="shrink-0 rounded-full bg-amber-500/15 px-2 py-0.5 text-callout text-amber-700 dark:text-amber-300">
         看一眼
       </span>
     ) : (
-      <span className="shrink-0 rounded bg-emerald-500/15 px-1.5 py-0.5 text-xs text-emerald-700 dark:text-emerald-300">
+      <span className="shrink-0 rounded-full bg-emerald-500/15 px-2 py-0.5 text-callout text-emerald-700 dark:text-emerald-300">
         正常
       </span>
     );
+  // Title and status on one line, the sentence under it. (They used to
+  // share a single 12px line, which cut the sentence off on a phone.)
   const body = (
     <>
-      <span className="shrink-0 text-sm font-medium">{v.title}</span>
-      {chip}
-      <span className="min-w-0 flex-1 truncate text-left text-xs text-muted-foreground">
-        {v.summary}
-      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <span className="text-body font-semibold">{v.title}</span>
+          {chip}
+        </div>
+        <p className="text-callout text-muted-foreground">{v.summary}</p>
+      </div>
       {clickable && (
-        <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+        <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
       )}
     </>
   );
   if (!clickable) {
-    return <div className="flex items-center gap-2 px-3 py-2">{body}</div>;
+    return <div className="flex items-center gap-3 p-4">{body}</div>;
   }
   return (
     <button
       type="button"
       onClick={() => onAnchorClick(v)}
-      className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-muted/40"
+      className="flex w-full items-center gap-3 p-4 text-left hover:bg-muted/30"
     >
       {body}
     </button>
@@ -79,14 +85,14 @@ export function RunVerdicts({
   const [showFolded, setShowFolded] = useState(false);
 
   if (isLoading) {
-    return <Skeleton className="h-10 w-full" />;
+    return <Skeleton className="h-12 w-full rounded-2xl" />;
   }
   // Per-card invariant: error state distinct from "nothing fired".
   if (isError) {
     return (
-      <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-300">
-        判断句暂不可用（服务端错误）。
-      </div>
+      <Surface>
+        <SurfaceMessage tone="error">判断句暂不可用（服务端错误）。</SurfaceMessage>
+      </Surface>
     );
   }
   if (!data) return null;
@@ -98,7 +104,7 @@ export function RunVerdicts({
   if (data.verdicts.length === 0 && data.not_fired.length === 0) return null;
 
   return (
-    <div className="divide-y divide-border rounded-md border border-border">
+    <Surface className="divide-y divide-border">
       {attention.map((v) => (
         <VerdictRow key={v.key} v={v} onAnchorClick={onAnchorClick} />
       ))}
@@ -107,7 +113,7 @@ export function RunVerdicts({
           type="button"
           onClick={() => setShowFolded((s) => !s)}
           aria-expanded={showFolded}
-          className="flex w-full items-center gap-2 px-3 py-2 text-xs text-muted-foreground hover:text-foreground"
+          className="flex min-h-12 w-full items-center justify-between gap-2 px-4 text-left text-callout text-muted-foreground hover:text-foreground"
         >
           <span>
             {normal.length > 0
@@ -116,7 +122,13 @@ export function RunVerdicts({
             {data.not_fired.length > 0 &&
               ` · ${data.not_fired.length} 项未触发`}
           </span>
-          <span aria-hidden>{showFolded ? "▾" : "▸"}</span>
+          <ChevronDown
+            className={cn(
+              "size-5 shrink-0 transition-transform",
+              showFolded && "rotate-180",
+            )}
+            aria-hidden
+          />
         </button>
       )}
       {showFolded && (
@@ -127,14 +139,14 @@ export function RunVerdicts({
           {data.not_fired.map((n) => (
             <div
               key={n.key}
-              className="flex items-center gap-2 px-3 py-2 text-xs text-muted-foreground"
+              className="p-4 text-callout text-muted-foreground"
             >
-              <span className="shrink-0 font-medium">{n.title}</span>
-              <span className="min-w-0 flex-1 truncate">{n.reason}</span>
+              <span className="font-semibold">{n.title}</span>
+              <span className="block">{n.reason}</span>
             </div>
           ))}
         </>
       )}
-    </div>
+    </Surface>
   );
 }

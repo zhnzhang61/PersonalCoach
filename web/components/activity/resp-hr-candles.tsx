@@ -180,14 +180,14 @@ export function RespHrCandles({ activityId }: { activityId: number }) {
   // Per-card invariant: error state is distinct from empty state.
   if (isError) {
     return (
-      <div className="flex h-44 items-center justify-center px-4 text-center text-xs text-rose-600 dark:text-rose-400">
+      <div className="flex h-44 items-center justify-center px-4 text-center text-callout text-rose-700 dark:text-rose-400">
         分布加载失败 — {(error as Error | null)?.message ?? "请重试。"}
       </div>
     );
   }
   if (!data || rows.length === 0) {
     return (
-      <div className="flex h-44 items-center justify-center text-xs text-muted-foreground">
+      <div className="flex h-44 items-center justify-center text-callout text-muted-foreground">
         呼吸数据不足，画不出分布。
       </div>
     );
@@ -198,7 +198,7 @@ export function RespHrCandles({ activityId }: { activityId: number }) {
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">
+        <p className="text-callout text-muted-foreground">
           {mode === "hrToResp" ? "心率区间 → 呼吸" : "呼吸区间 → 心率"}
           <span className="ml-1.5 opacity-70">
             {yLabel} · 基线 {data.baseline.n_laps} 圈
@@ -209,7 +209,7 @@ export function RespHrCandles({ activityId }: { activityId: number }) {
           onClick={() =>
             setMode((m) => (m === "hrToResp" ? "respToHr" : "hrToResp"))
           }
-          className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-background px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted/40"
+          className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-muted px-3 text-callout text-muted-foreground transition-colors hover:bg-muted/40"
         >
           <ArrowRightLeft className="size-3.5" aria-hidden />
           翻转
@@ -305,7 +305,7 @@ export function RespHrCandles({ activityId }: { activityId: number }) {
         </ComposedChart>
       </ChartContainer>
 
-      <p className="text-xs leading-relaxed text-muted-foreground">
+      <p className="text-caption text-muted-foreground">
         柱 = 25–75%，须 = 10–90%，十字 = 中位。淡色柱表示该区间读数不可靠
         （心率低于 149 呼吸与心率脱钩，高于 174 心率带的呼吸估算压缩失真）。
         彩色点 = 本次跑该档的均值。
