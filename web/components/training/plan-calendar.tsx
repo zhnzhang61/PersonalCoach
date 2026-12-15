@@ -128,8 +128,11 @@ export function PlanCalendar() {
         // the string.
         // Overlap test against the day's bounds, end exclusive: an
         // event ending exactly at midnight has no time on the next day.
+        // The end is the NEXT local midnight, found by stepping the
+        // calendar date: on a daylight-saving day the gap is 23 or 25
+        // hours, not 24.
         const dayStart = new Date(selectedDay + "T00:00:00").getTime();
-        const dayEnd = dayStart + 24 * 60 * 60 * 1000;
+        const dayEnd = new Date(nextDay(selectedDay) + "T00:00:00").getTime();
         const start = new Date(e.start).getTime();
         if (Number.isNaN(start)) return e.start.slice(0, 10) === selectedDay;
         const endRaw = e.end ? new Date(e.end).getTime() : NaN;
@@ -137,9 +140,18 @@ export function PlanCalendar() {
         const end = Number.isNaN(endRaw) || endRaw <= start ? start + 1 : endRaw;
         return start < dayEnd && end > dayStart;
       })
-      .sort((a, b) =>
-        a.all_day === b.all_day ? a.start.localeCompare(b.start) : a.all_day ? -1 : 1,
-      );
+      .sort((a, b) => {
+        if (a.all_day !== b.all_day) return a.all_day ? -1 : 1;
+        if (a.all_day) return a.start.localeCompare(b.start);
+        // Timed: by instant. The strings carry different UTC offsets
+        // (or none), so their text order is not their time order.
+        const ta = new Date(a.start).getTime();
+        const tb = new Date(b.start).getTime();
+        if (Number.isNaN(ta) || Number.isNaN(tb)) {
+          return a.start.localeCompare(b.start);
+        }
+        return ta - tb;
+      });
   }, [eventsQuery.data, selectedDay]);
 
   return (
