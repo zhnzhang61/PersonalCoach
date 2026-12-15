@@ -196,6 +196,27 @@ export function EditWorkoutModal({
     form.target_pace_min_mi.trim() !== "" &&
     parsePace(form.target_pace_min_mi) === null;
 
+  // Distance, duration and HR are typed into plain text rows (so a
+  // unit can sit beside the value), which means nothing stops "abc".
+  // buildBody drops what it cannot parse, so without this check Save
+  // would succeed while quietly keeping the old value. Flag the row and
+  // block Save instead.
+  const badNumber = (raw: string) => {
+    const t = raw.trim();
+    if (t === "") return false;
+    const n = Number(t);
+    return !Number.isFinite(n) || n < 0;
+  };
+  const numberErrors = {
+    distance_mi: badNumber(form.distance_mi),
+    duration_min: badNumber(form.duration_min),
+    target_hr: badNumber(form.target_hr),
+  };
+  const anyNumberError =
+    numberErrors.distance_mi ||
+    numberErrors.duration_min ||
+    numberErrors.target_hr;
+
   const save = useMutation({
     mutationFn: () => {
       const body = buildBody();
@@ -254,7 +275,7 @@ export function EditWorkoutModal({
                 // row, or DELETE orphaning the calendar event), and when
                 // pace is unparseable (it would silently clear a stored
                 // target).
-                disabled={busy || paceParseError}
+                disabled={busy || paceParseError || anyNumberError}
                 className={BAR_ACTION_PRIMARY}
               >
                 {save.isPending ? "Saving…" : mode === "create" ? "Add" : "Save"}
@@ -288,6 +309,7 @@ export function EditWorkoutModal({
               placeholder="None"
               suffix="mi"
               inputMode="decimal"
+              invalid={numberErrors.distance_mi}
             />
             <TextRow
               label="Duration"
@@ -296,6 +318,7 @@ export function EditWorkoutModal({
               placeholder="None"
               suffix="min"
               inputMode="numeric"
+              invalid={numberErrors.duration_min}
             />
             {/* Pace accepts mm:ss or decimal min/mi; a plain text field so
                 the colon survives (a number field strips it or goes
@@ -318,8 +341,14 @@ export function EditWorkoutModal({
               placeholder="None"
               suffix="bpm"
               inputMode="numeric"
+              invalid={numberErrors.target_hr}
             />
           </FormGroup>
+          {anyNumberError && (
+            <p className="px-1 text-callout text-rose-700 dark:text-rose-400">
+              Distance, duration and heart rate must be numbers.
+            </p>
+          )}
           {paceParseError && (
             <p className="px-1 text-callout text-rose-700 dark:text-rose-400">
               Write pace as mm:ss (7:30) or decimal minutes (7.5).
