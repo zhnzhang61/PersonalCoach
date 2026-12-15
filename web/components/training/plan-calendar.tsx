@@ -126,9 +126,16 @@ export function PlanCalendar() {
         // another zone). The grid places it on the browser-local day,
         // so the list must use that same day, not the date written in
         // the string.
-        const s = localDay(e.start);
-        const en = e.end ? localDay(e.end) : s;
-        return s <= selectedDay && selectedDay <= en;
+        // Overlap test against the day's bounds, end exclusive: an
+        // event ending exactly at midnight has no time on the next day.
+        const dayStart = new Date(selectedDay + "T00:00:00").getTime();
+        const dayEnd = dayStart + 24 * 60 * 60 * 1000;
+        const start = new Date(e.start).getTime();
+        if (Number.isNaN(start)) return e.start.slice(0, 10) === selectedDay;
+        const endRaw = e.end ? new Date(e.end).getTime() : NaN;
+        // No end, or a zero-length event: treat it as an instant.
+        const end = Number.isNaN(endRaw) || endRaw <= start ? start + 1 : endRaw;
+        return start < dayEnd && end > dayStart;
       })
       .sort((a, b) =>
         a.all_day === b.all_day ? a.start.localeCompare(b.start) : a.all_day ? -1 : 1,
@@ -320,13 +327,6 @@ const SOURCE_LABEL: Record<CalendarEventSource, string> = {
 
 function isoDay(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
-// Browser-local calendar day of an ISO datetime; falls back to the
-// date written in the string if it does not parse.
-function localDay(iso: string): string {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso.slice(0, 10) : isoDay(d);
 }
 
 function nextDay(iso: string): string {
