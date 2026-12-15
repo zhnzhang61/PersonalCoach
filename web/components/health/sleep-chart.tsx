@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Section, Surface } from "@/components/ui/section";
 import {
   ChartContainer,
   ChartLegend,
@@ -33,18 +33,12 @@ export function SleepChart({ days = 30 }: Props) {
   });
 
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <div className="eyebrow">Sleep quality</div>
-        <CardTitle className="font-heading text-xl font-semibold tracking-tight sm:text-2xl">
-          {days}-day score vs hours
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
+    <Section title="Sleep score and hours" footnote={`Last ${days} days.`}>
+      <Surface className="p-4">
         {isLoading ? (
           <Skeleton className="h-[200px] w-full" />
         ) : error ? (
-          <div className="text-sm text-rose-600 dark:text-rose-400">
+          <div className="text-callout text-rose-700 dark:text-rose-400">
             Failed to load: {(error as Error).message}
           </div>
         ) : (
@@ -107,7 +101,7 @@ export function SleepChart({ days = 30 }: Props) {
             </LineChart>
           </ChartContainer>
         )}
-      </CardContent>
-    </Card>
+      </Surface>
+    </Section>
   );
 }

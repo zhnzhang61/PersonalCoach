@@ -9,14 +9,8 @@ import type {
   Tone,
 } from "@/lib/types";
 import { MetricCard } from "@/components/metric-card";
+import { Surface, SurfaceMessage } from "@/components/ui/section";
 import { HrvBand } from "@/components/health/hrv-band";
-
-const TONE_TEXT: Record<Tone, string> = {
-  good: "good",
-  bad: "off",
-  flat: "stable",
-  neutral: "—",
-};
 
 function fmtValue(m: MetricSnapshot): string {
   if (m.value == null) return "—";
@@ -74,9 +68,11 @@ export function SnapshotCards() {
 
   if (error) {
     return (
-      <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-700 dark:text-rose-300">
-        Failed to load snapshot: {(error as Error).message}
-      </div>
+      <Surface>
+        <SurfaceMessage tone="error">
+          Failed to load snapshot: {(error as Error).message}
+        </SurfaceMessage>
+      </Surface>
     );
   }
 
@@ -124,4 +120,3 @@ export function SnapshotCards() {
   );
 }
 
-export { TONE_TEXT };

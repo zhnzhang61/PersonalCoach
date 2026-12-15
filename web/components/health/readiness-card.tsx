@@ -2,8 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { Loader2, Sparkles } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { ChevronRight, Loader2, Sparkles } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiGet, apiPost } from "@/lib/api";
 import { useCoachSession } from "@/lib/hooks/use-coach-session";
@@ -57,7 +56,7 @@ function summarizeRules(snap: HealthSnapshot): Interpretation {
   } else if (bads.length === 1) {
     headline = `One signal is off — most others look fine.`;
   } else if (bads.length >= goods.length + flats.length) {
-    headline = `Multiple signals under-recovered. Consider an easy day.`;
+    headline = `Several signals are below your recent baseline.`;
   } else {
     headline = `Mixed signals. Read the details below.`;
   }
@@ -83,7 +82,7 @@ function summarizeRules(snap: HealthSnapshot): Interpretation {
 const TONE_BG: Record<string, string> = {
   good: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
   bad: "bg-rose-500/15 text-rose-700 dark:text-rose-300",
-  flat: "bg-muted text-muted-foreground",
+  flat: "bg-background/70 text-muted-foreground",
 };
 
 export function ReadinessCard() {
@@ -142,8 +141,11 @@ export function ReadinessCard() {
     router.push("/coach");
   };
 
+  // A tinted surface that is one big button to the Coach tab. Two text
+  // sizes: the sentence in 17px semibold, the label and the per-metric
+  // chips in 15px.
   return (
-    <Card
+    <div
       role="button"
       tabIndex={0}
       onClick={onTap}
@@ -153,51 +155,52 @@ export function ReadinessCard() {
           onTap();
         }
       }}
-      className="cursor-pointer bg-warm-bg/35 border-warm-accent/25 transition-colors hover:bg-warm-bg/50 active:bg-warm-bg/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-warm-accent/40"
+      className="cursor-pointer space-y-3 rounded-2xl bg-warm-bg/40 p-4 ring-1 ring-warm-accent/25 transition-colors hover:bg-warm-bg/55 active:bg-warm-bg/65 focus:outline-none focus-visible:ring-2 focus-visible:ring-warm-accent/50"
     >
-      <CardContent className="space-y-4 p-5 sm:p-6">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Sparkles className="size-4 text-warm-accent" aria-hidden />
-            <span className="eyebrow">Today&rsquo;s read</span>
-          </div>
-          {pending && !aiHeadline ? (
-            <Loader2 className="size-3.5 animate-spin text-muted-foreground" aria-hidden />
-          ) : null}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 text-callout font-medium text-warm-fg">
+          <Sparkles className="size-4 text-warm-accent" aria-hidden />
+          Today&rsquo;s read
         </div>
-
-        {isLoading ? (
-          <Skeleton className="h-8 w-3/4" />
-        ) : error ? (
-          <p className="text-sm text-rose-700 dark:text-rose-400">
-            Couldn&rsquo;t load today&rsquo;s read: {(error as Error).message}
-          </p>
-        ) : !headline ? (
-          <p className="text-sm text-muted-foreground">
-            No snapshot data yet — sync to see today&rsquo;s read.
-          </p>
+        {pending && !aiHeadline ? (
+          <Loader2
+            className="size-4 animate-spin text-muted-foreground"
+            aria-hidden
+          />
         ) : (
-          <h2 className="font-heading text-xl font-semibold leading-snug tracking-tight sm:text-2xl">
-            {headline}
-          </h2>
+          <ChevronRight className="size-5 text-warm-fg/60" aria-hidden />
         )}
+      </div>
 
-        {interpretation && interpretation.bullets.length > 0 && (
-          <ul className="flex flex-wrap gap-2">
-            {interpretation.bullets.map((b, i) => (
-              <li
-                key={i}
-                className={cn(
-                  "rounded-full px-2.5 py-1 text-xs font-medium tabular-nums",
-                  TONE_BG[b.tone],
-                )}
-              >
-                {b.text}
-              </li>
-            ))}
-          </ul>
-        )}
-      </CardContent>
-    </Card>
+      {isLoading ? (
+        <Skeleton className="h-6 w-3/4" />
+      ) : error ? (
+        <p className="text-callout text-rose-700 dark:text-rose-400">
+          Couldn&rsquo;t load today&rsquo;s read: {(error as Error).message}
+        </p>
+      ) : !headline ? (
+        <p className="text-callout text-muted-foreground">
+          No snapshot data yet. Sync to see today&rsquo;s read.
+        </p>
+      ) : (
+        <p className="text-body font-semibold">{headline}</p>
+      )}
+
+      {interpretation && interpretation.bullets.length > 0 && (
+        <ul className="flex flex-wrap gap-1.5">
+          {interpretation.bullets.map((b, i) => (
+            <li
+              key={i}
+              className={cn(
+                "rounded-full px-2.5 py-1 text-callout tabular-nums",
+                TONE_BG[b.tone],
+              )}
+            >
+              {b.text}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

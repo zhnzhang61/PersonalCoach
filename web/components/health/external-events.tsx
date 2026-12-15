@@ -2,8 +2,22 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarRange, Loader2, Plus, Trash2, X } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ChevronDown, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  BAR_ACTION,
+  BAR_ACTION_PRIMARY,
+  ChoiceRow,
+  DateRow,
+  DeleteGroup,
+  FormGroup,
+  SHEET_BACKDROP,
+  SHEET_BAR_STRIP,
+  SHEET_BODY,
+  SHEET_PANEL,
+  SheetBar,
+} from "@/components/ui/form-rows";
+import { Section, Surface, SurfaceMessage } from "@/components/ui/section";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   apiDelete,
@@ -48,13 +62,12 @@ const TYPE_LABEL: Record<ExternalEventType, string> = {
   life_stress: "Life stress",
 };
 
-const TYPE_COLOR: Record<ExternalEventType, string> = {
-  // Travel = blue (timezone shift / route change reads "navigational").
-  travel: "border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-300",
-  // Illness = rose (clinical / cautionary).
-  illness: "border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300",
-  // Life stress = amber (heads-up but not alarm).
-  life_stress: "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+const EVENT_TYPES = ["travel", "illness", "life_stress"] as const;
+
+const TYPE_DOT: Record<ExternalEventType, string> = {
+  travel: "bg-sky-500",
+  illness: "bg-rose-500",
+  life_stress: "bg-amber-500",
 };
 
 function todayLocal(): string {
@@ -88,51 +101,37 @@ export function ExternalEvents() {
 
   return (
     <>
-      <Card>
-        <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0">
-          <div>
-            <div className="flex items-center gap-2">
-              <CalendarRange className="size-4 text-muted-foreground" />
-              <CardTitle className="text-base">Context events</CardTitle>
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Travel, illness, life stress — things that change what
-              your HR/HRV means.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setAdding(true)}
-            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-background px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted/40"
-          >
-            <Plus className="size-3" />
+      <Section
+        title="Context"
+        action={
+          <Button variant="outline" onClick={() => setAdding(true)}>
+            <Plus className="size-4" />
             Log
-          </button>
-        </CardHeader>
-        <CardContent>
+          </Button>
+        }
+        footnote="Travel, illness and life stress: things that change what your heart rate and HRV mean. The coach reads these."
+      >
+        <Surface>
           {query.isLoading && !query.data ? (
-            <Skeleton className="h-16 w-full" />
+            <Skeleton className="m-4 h-16" />
           ) : query.isError ? (
-            <p className="py-3 text-center text-sm text-rose-600 dark:text-rose-400">
-              Couldn&rsquo;t load events —{" "}
+            <SurfaceMessage tone="error">
+              Couldn&rsquo;t load events:{" "}
               {(query.error as Error | null)?.message ?? "please retry."}
-            </p>
+            </SurfaceMessage>
           ) : events.length === 0 ? (
-            <p className="py-3 text-center text-sm text-muted-foreground">
-              No logged context events. Tap{" "}
-              <span className="font-medium">Log</span> to add travel,
-              illness, or stress windows.
-            </p>
+            <SurfaceMessage>
+              Nothing logged in the last {WINDOW_DAYS_BACK} days.
+            </SurfaceMessage>
           ) : (
-            <ul className="space-y-2">
+            <ul className="divide-y divide-border">
               {events.map((ev) => (
                 <EventRow key={ev.episode_id} event={ev} />
               ))}
             </ul>
           )}
-        </CardContent>
-      </Card>
-
+        </Surface>
+      </Section>
       {adding && (
         <AddEventModal
           today={today}
@@ -145,64 +144,81 @@ export function ExternalEvents() {
   );
 }
 
+// One event. The row states what and when in 17px, the description in
+// 15px. Tapping it opens the row to reveal Delete, which asks once —
+// the delete used to be a small trash icon that acted immediately.
 function EventRow({ event }: { event: ExternalEvent }) {
   const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [confirmDel, setConfirmDel] = useState(false);
   const description =
     (event.context.description as string | undefined) ??
     event.lesson_learned ??
     "";
   const sameDay = event.start_date === event.end_date;
-
   const del = useMutation({
     mutationFn: () =>
       apiDelete(`/api/memory/external-events/${event.episode_id}`),
     onSuccess: () =>
       qc.invalidateQueries({ queryKey: ["external-events"] }),
-    // No onError → before this, a 500 / network blip silently
-    // stopped the spinner and left the row mounted with no signal.
-    // Surface the failure below the row so the user knows to retry.
   });
 
   return (
-    <li className="rounded-md border border-border bg-background p-3">
-      <div className="flex items-start gap-3">
+    <li>
+      <button
+        type="button"
+        onClick={() => {
+          setOpen((o) => !o);
+          setConfirmDel(false);
+        }}
+        aria-expanded={open}
+        className="flex w-full items-start gap-3 p-4 text-left transition-colors hover:bg-muted/30"
+      >
         <span
           className={cn(
-            "shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide",
-            TYPE_COLOR[event.event_type],
+            "mt-2 size-2.5 shrink-0 rounded-full",
+            TYPE_DOT[event.event_type],
           )}
-        >
-          {TYPE_LABEL[event.event_type]}
-        </span>
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="text-xs text-muted-foreground">
-            {sameDay
-              ? formatDateRange(event.start_date, event.start_date, true)
-              : formatDateRange(event.start_date, event.end_date, false)}
-          </div>
+          aria-hidden
+        />
+        <div className="min-w-0 flex-1">
+          <p className="text-body font-semibold">
+            {TYPE_LABEL[event.event_type]}
+            <span className="font-normal text-muted-foreground">
+              {" · "}
+              {sameDay
+                ? formatDateRange(event.start_date, event.start_date, true)
+                : formatDateRange(event.start_date, event.end_date, false)}
+            </span>
+          </p>
           {description && (
-            <p className="text-sm text-foreground/90">{description}</p>
+            <p className="text-callout text-muted-foreground">{description}</p>
           )}
         </div>
-        <button
-          type="button"
-          onClick={() => del.mutate()}
-          disabled={del.isPending}
-          className="shrink-0 rounded-full p-1 text-muted-foreground transition-colors hover:bg-rose-500/10 hover:text-rose-600 disabled:opacity-50"
-          aria-label="Delete event"
-        >
-          {del.isPending ? (
-            <Loader2 className="size-3.5 animate-spin" />
-          ) : (
-            <Trash2 className="size-3.5" />
+        <ChevronDown
+          className={cn(
+            "mt-0.5 size-5 shrink-0 text-muted-foreground transition-transform",
+            open && "rotate-180",
           )}
-        </button>
-      </div>
-      {del.isError && (
-        <p className="mt-2 text-[10px] text-rose-600 dark:text-rose-400">
-          Delete failed —{" "}
-          {(del.error as Error | null)?.message ?? "please retry."}
-        </p>
+          aria-hidden
+        />
+      </button>
+      {open && (
+        <div className="space-y-3 px-4 pb-4">
+          <DeleteGroup
+            label="Delete event"
+            confirming={confirmDel}
+            onAsk={() => setConfirmDel(true)}
+            onCancel={() => setConfirmDel(false)}
+            onConfirm={() => del.mutate()}
+            pending={del.isPending}
+            error={
+              del.isError
+                ? `Delete failed: ${(del.error as Error | null)?.message ?? "please retry."}`
+                : undefined
+            }
+          />
+        </div>
       )}
     </li>
   );
@@ -282,88 +298,71 @@ function AddEventModal({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center"
+      className={SHEET_BACKDROP}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-xl bg-card p-5 shadow-xl sm:rounded-xl sm:p-6">
-        <div className="mb-4 flex items-start justify-between">
-          <div>
-            <h2 className="font-heading text-lg font-semibold">
-              Log context event
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              The coach sees this when reading your numbers.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-full p-1 text-muted-foreground transition-colors hover:bg-muted/40"
-            aria-label="Close"
-          >
-            <X className="size-4" />
-          </button>
+      <div className={SHEET_PANEL}>
+        <div className={SHEET_BAR_STRIP}>
+          <SheetBar
+            title="Log event"
+            left={
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={create.isPending}
+                className={BAR_ACTION}
+              >
+                Cancel
+              </button>
+            }
+            right={
+              <button
+                type="button"
+                onClick={() => create.mutate()}
+                disabled={create.isPending || blocked}
+                className={BAR_ACTION_PRIMARY}
+              >
+                {create.isPending ? "Saving…" : "Save"}
+              </button>
+            }
+          />
         </div>
-
-        <div className="space-y-3">
-          <Field label="Type">
-            <div className="flex flex-wrap gap-1.5">
-              {(["travel", "illness", "life_stress"] as const).map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => setEventType(t)}
-                  className={cn(
-                    "rounded-full border px-2.5 py-1 text-xs font-medium capitalize transition-colors",
-                    eventType === t
-                      ? "border-foreground bg-foreground text-background"
-                      : "border-border bg-background text-muted-foreground hover:bg-muted/40",
-                  )}
-                  aria-pressed={eventType === t}
-                >
-                  {TYPE_LABEL[t]}
-                </button>
-              ))}
-            </div>
-          </Field>
-
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Start">
-              <input
-                type="date"
-                value={startDate}
-                min={minDate}
-                max={maxDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-warm-accent/40"
-              />
-            </Field>
-            <Field label="End">
-              <input
-                type="date"
-                value={endDate}
-                // min is the LATER of (window start, user's chosen
-                // start) so the picker enforces both "inside window"
-                // and "after start" simultaneously.
-                min={startDate > minDate ? startDate : minDate}
-                max={maxDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                className={cn(
-                  "w-full rounded-md border bg-background px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-warm-accent/40",
-                  dateRangeBad ? "border-rose-500" : "border-border",
-                )}
-              />
-            </Field>
-          </div>
+        <div className={`${SHEET_BODY} space-y-4`}>
+          <FormGroup>
+            <ChoiceRow
+              label="Type"
+              value={eventType}
+              onChange={setEventType}
+              options={EVENT_TYPES}
+              labels={TYPE_LABEL}
+            />
+            <DateRow
+              label="Start"
+              value={startDate}
+              min={minDate}
+              max={maxDate}
+              onChange={setStartDate}
+            />
+            <DateRow
+              label="End"
+              value={endDate}
+              min={startDate > minDate ? startDate : minDate}
+              max={maxDate}
+              onChange={setEndDate}
+            />
+          </FormGroup>
           {dateRangeBad && (
-            <p className="text-[10px] text-rose-600 dark:text-rose-400">
+            <p className="px-1 text-callout text-rose-700 dark:text-rose-400">
               End must be on or after start.
             </p>
           )}
 
-          <Field label="Description">
+          <label className="block space-y-2">
+            <span className="px-1 text-callout text-muted-foreground">
+              Description
+            </span>
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -375,53 +374,21 @@ function AddEventModal({
                     : "Demo prep crunch week"
               }
               rows={3}
-              className="w-full resize-none rounded-md border border-border bg-background px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-warm-accent/40"
+              className="w-full resize-none rounded-xl bg-muted/60 px-4 py-3 text-body outline-none placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring"
             />
-          </Field>
-        </div>
+          </label>
 
-        {create.isError && (
-          <p className="mt-3 text-xs text-rose-600 dark:text-rose-400">
-            {(create.error as Error | null)?.message ?? "Save failed."}
+          {create.isError && (
+            <p className="px-1 text-callout text-rose-700 dark:text-rose-400">
+              {(create.error as Error | null)?.message ?? "Save failed."}
+            </p>
+          )}
+
+          <p className="px-1 text-caption text-muted-foreground">
+            The coach sees this when reading your numbers.
           </p>
-        )}
-
-        <div className="mt-5 flex items-center justify-end gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-muted/40"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={() => create.mutate()}
-            disabled={create.isPending || blocked}
-            className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-3.5 py-1.5 text-xs font-medium text-background transition-opacity disabled:opacity-50"
-          >
-            {create.isPending && <Loader2 className="size-3 animate-spin" />}
-            Save
-          </button>
         </div>
       </div>
     </div>
-  );
-}
-
-function Field({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <label className="block">
-      <span className="mb-1 block text-xs font-medium text-muted-foreground">
-        {label}
-      </span>
-      {children}
-    </label>
   );
 }

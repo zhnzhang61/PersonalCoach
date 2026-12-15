@@ -1,9 +1,9 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowRight, ChevronLeft } from "lucide-react";
 import Link from "next/link";
-import { Card, CardContent } from "@/components/ui/card";
+import { Section, Surface, SurfaceMessage } from "@/components/ui/section";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiGet } from "@/lib/api";
 import { fmtDate } from "@/lib/format";
@@ -53,16 +53,16 @@ export function SleepDetailView() {
   });
 
   return (
-    <div className="mx-auto w-full max-w-3xl">
+    <div className="type-v2 mx-auto w-full max-w-3xl">
       <header className="px-3 pt-3 pb-3 sm:px-6 sm:pt-6">
         <Link
           href="/"
-          className="-ml-1 inline-flex min-h-12 items-center gap-2 rounded-lg px-3 py-3 text-lg font-medium text-foreground/80 transition-colors hover:text-foreground active:bg-muted"
+          className="-ml-1 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-body text-muted-foreground transition-colors hover:text-foreground active:bg-muted"
         >
-          <ArrowLeft className="size-6" strokeWidth={2.25} aria-hidden />
+          <ChevronLeft className="size-5" aria-hidden />
           Health
         </Link>
-        <div className="eyebrow mt-3 px-2">
+        <div className="eyebrow mt-2 px-2">
           {data?.date ? `Night of ${fmtDate(data.date, "EEE, MMM d")}` : "Last night"}
         </div>
         <h1 className="font-heading mt-1 px-2 text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl">
@@ -72,26 +72,30 @@ export function SleepDetailView() {
 
       <div className="space-y-4 px-5 pb-6 sm:px-8">
         {error ? (
-          <Card>
-            <CardContent className="p-5 text-sm text-rose-600 dark:text-rose-400">
+          <Surface>
+            <SurfaceMessage tone="error">
               Failed to load sleep details: {(error as Error).message}
-            </CardContent>
-          </Card>
+            </SurfaceMessage>
+          </Surface>
         ) : (
           <>
-            <Card className="bg-warm-bg/40 border-warm-accent/30">
-              <CardContent className="space-y-5 p-6 sm:p-7">
+            {/* Hero: one 44px number; everything else in the card is 13px
+                (the four stage durations are 17px semibold). */}
+            <div className="rounded-2xl bg-warm-bg/40 ring-1 ring-warm-accent/25">
+              <div className="space-y-5 p-4 sm:p-5">
                 <div>
-                  <div className="eyebrow">Total sleep</div>
+                  <div className="text-caption text-muted-foreground">
+                    Total sleep
+                  </div>
                   {isLoading ? (
                     <Skeleton className="mt-1 h-12 w-40" />
                   ) : (
-                    <div className="font-heading mt-1 whitespace-nowrap text-5xl font-semibold tabular-nums leading-none sm:text-6xl">
+                    <div className="font-rounded mt-0.5 whitespace-nowrap text-display tabular-nums">
                       {fmtHM(data?.total_min)}
                     </div>
                   )}
                   {!isLoading && data && (
-                    <div className="mt-2 space-y-0.5 text-sm text-muted-foreground">
+                    <div className="mt-1.5 space-y-0.5 text-caption text-muted-foreground">
                       {data.avg_7d.total_min != null && (
                         <div>
                           7-day average · {fmtHM(data.avg_7d.total_min)}
@@ -99,14 +103,14 @@ export function SleepDetailView() {
                       )}
                       {data.sleep_start && data.sleep_end && (
                         <div className="inline-flex items-center gap-1.5 tabular-nums">
-                          <span className="font-medium text-foreground/80">
+                          <span className="font-medium text-foreground">
                             {data.sleep_start}
                           </span>
                           <ArrowRight
                             className="size-3.5 text-muted-foreground/70"
                             aria-hidden
                           />
-                          <span className="font-medium text-foreground/80">
+                          <span className="font-medium text-foreground">
                             {data.sleep_end}
                           </span>
                         </div>
@@ -134,9 +138,11 @@ export function SleepDetailView() {
                             className={cn("size-2 rounded-full", s.color)}
                             aria-hidden
                           />
-                          <span className="eyebrow">{s.label}</span>
+                          <span className="text-caption text-muted-foreground">
+                            {s.label}
+                          </span>
                         </div>
-                        <div className="font-heading whitespace-nowrap text-base font-semibold tabular-nums leading-tight sm:text-2xl">
+                        <div className="font-rounded whitespace-nowrap text-body font-semibold tabular-nums">
                           {isLoading ? (
                             <Skeleton className="h-6 w-12" />
                           ) : (
@@ -146,7 +152,7 @@ export function SleepDetailView() {
                         {d && (
                           <div
                             className={cn(
-                              "text-[10px] font-medium",
+                              "text-caption",
                               d.tone === "flat"
                                 ? "text-muted-foreground"
                                 : d.tone === goodTone
@@ -161,8 +167,8 @@ export function SleepDetailView() {
                     );
                   })}
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
 
             <SleepHistoryBars
               timeline={timeline.data?.timeline}
@@ -310,30 +316,23 @@ function SleepHistoryBars({
       : null;
 
   return (
-    <Card>
-      <CardContent className="space-y-4 p-5 sm:p-6">
-        <div className="flex items-baseline justify-between">
-          <div>
-            <div className="eyebrow">Last 7 nights</div>
-            <div className="font-heading mt-1 text-xl font-semibold tracking-tight sm:text-2xl">
-              Total sleep
-            </div>
-          </div>
-          {avg != null && (
-            <div className="text-xs text-muted-foreground tabular-nums">
-              avg {avg.toFixed(1)}h
-            </div>
-          )}
-        </div>
-
+    <Section
+      title="Last 7 nights"
+      footnote={
+        avg != null
+          ? `Hours of sleep per night. Average ${avg.toFixed(1)} h.`
+          : undefined
+      }
+    >
+      <Surface className="p-4">
         {loading ? (
           <Skeleton className="h-32 w-full" />
         ) : error ? (
-          <div className="text-sm text-rose-600 dark:text-rose-400">
+          <div className="text-callout text-rose-700 dark:text-rose-400">
             Failed to load history.
           </div>
         ) : nights.length === 0 ? (
-          <div className="text-sm text-muted-foreground">
+          <div className="text-callout text-muted-foreground">
             No recent sleep data.
           </div>
         ) : (
@@ -358,10 +357,10 @@ function SleepHistoryBars({
                       title={`${fmtDate(d.date, "EEE, MMM d")}: ${hrs.toFixed(1)}h`}
                     />
                   </div>
-                  <span className="text-[10px] font-medium tabular-nums text-foreground/80">
+                  <span className="text-caption font-medium tabular-nums">
                     {hrs.toFixed(1)}
                   </span>
-                  <span className="eyebrow text-[9px]">
+                  <span className="text-caption text-muted-foreground">
                     {fmtDate(d.date, "EEE")}
                   </span>
                 </div>
@@ -369,8 +368,8 @@ function SleepHistoryBars({
             })}
           </div>
         )}
-      </CardContent>
-    </Card>
+      </Surface>
+    </Section>
   );
 }
 
@@ -397,23 +396,23 @@ function DetailCard({
       : null;
 
   return (
-    <Card>
-      <CardContent className="space-y-1.5 p-5">
-        <div className="eyebrow">{label}</div>
+    <Surface>
+      <div className="space-y-1 p-4">
+        <div className="text-caption text-muted-foreground">{label}</div>
         {loading ? (
           <Skeleton className="h-9 w-20" />
         ) : (
           <div className="flex items-baseline gap-1.5">
-            <span className="font-heading text-3xl font-semibold tabular-nums leading-none">
+            <span className="font-rounded text-title-lg tabular-nums">
               {value}
             </span>
             {unit && (
-              <span className="text-xs text-muted-foreground">{unit}</span>
+              <span className="text-caption text-muted-foreground">{unit}</span>
             )}
           </div>
         )}
         {!loading && (d || baseline || hint) && (
-          <div className="flex flex-wrap items-baseline gap-x-1.5 text-xs">
+          <div className="flex flex-wrap items-baseline gap-x-1.5 text-caption">
             {d && (
               <span
                 className={cn(
@@ -435,8 +434,8 @@ function DetailCard({
             )}
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </Surface>
   );
 }
 
