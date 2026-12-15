@@ -32,9 +32,9 @@ function fmtDay(iso: string): string {
 
 export function DayDivider({ iso }: Props) {
   return (
-    <div className="my-3 flex items-center gap-2 px-1" aria-hidden>
+    <div className="my-4 flex items-center gap-3 px-1" aria-hidden>
       <div className="h-px flex-1 border-t border-dotted border-border/60" />
-      <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground/70">
+      <span className="text-caption text-muted-foreground">
         {fmtDay(iso)}
       </span>
       <div className="h-px flex-1 border-t border-dotted border-border/60" />

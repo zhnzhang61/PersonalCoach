@@ -34,7 +34,7 @@ export function ChatInput({ onSubmit, disabled = false, placeholder }: Props) {
         value={value}
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={onKeyDown}
-        placeholder={placeholder ?? "ask anything…"}
+        placeholder={placeholder ?? "Message the coach"}
         // `rows={3}` + min-h-[88px] gives the user three visible lines
         // up front — typing felt cramped at the previous 1-line height.
         // text-base (16px) is intentional: iOS Safari auto-zooms on
@@ -45,7 +45,7 @@ export function ChatInput({ onSubmit, disabled = false, placeholder }: Props) {
         // that fixes the "too small" complaint.
         rows={3}
         disabled={disabled}
-        className="min-h-[88px] max-h-[200px] flex-1 resize-none rounded-xl border border-border bg-background px-3 py-2 text-base leading-relaxed shadow-sm focus:outline-none focus:ring-2 focus:ring-warm-accent/40 disabled:opacity-50"
+        className="max-h-[200px] min-h-[88px] flex-1 resize-none rounded-2xl bg-card px-4 py-2.5 text-body outline-none ring-1 ring-foreground/10 placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
       />
       <button
         type="button"
@@ -54,7 +54,7 @@ export function ChatInput({ onSubmit, disabled = false, placeholder }: Props) {
         // size-11 (44px) hits the iOS HIG minimum touch target — the
         // old size-10 (40px) was slightly under. Keep it aligned to
         // the bottom via the parent's `items-end`.
-        className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-foreground text-background transition-colors hover:bg-foreground/90 disabled:opacity-40"
+        className="flex size-11 shrink-0 items-center justify-center rounded-full bg-foreground text-background transition-colors hover:bg-foreground/90 disabled:opacity-40"
         aria-label="Send"
       >
         <Send className="size-5" />
