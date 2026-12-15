@@ -3,10 +3,9 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
-import { ChevronRight, Plus, X } from "lucide-react";
+import { ChevronRight, ChevronsUpDown, Plus } from "lucide-react";
 import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/api";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -18,8 +17,66 @@ import {
   type TrainingBlock,
 } from "@/lib/types";
 
-const SELECT_CLASS =
-  "w-full appearance-none rounded-md border border-border bg-background px-3 py-2 text-body focus:outline-none focus:ring-2 focus:ring-warm-accent/40";
+// A form row: label on the left, the value right-aligned in the same
+// 17px. One field per row, so nothing depends on two controls sharing
+// a line.
+// The row draws the focus ring itself: the control inside either has no
+// outline (the name field) or is invisible (the date/select overlay),
+// so without this a keyboard user could not see which field is active.
+const ROW =
+  "relative flex min-h-12 items-center justify-between gap-4 overflow-hidden px-4 first:rounded-t-xl last:rounded-b-xl has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-inset has-[:focus-visible]:ring-ring";
+const FIELD =
+  "min-w-0 flex-1 bg-transparent text-right text-body outline-none placeholder:text-muted-foreground/60";
+// Native date and select controls are drawn differently by every
+// browser (iOS gives a date input a minimum width and its own
+// alignment — two of them side by side overlapped). So the row shows
+// our own text, and the real control lies invisible on top of it: a tap
+// anywhere on the row still opens the system picker, and the row looks
+// the same everywhere.
+const NATIVE_OVERLAY =
+  "absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0";
+
+function DateRow({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const d = value ? parseISO(value) : null;
+  const shown = d && !Number.isNaN(d.getTime()) ? format(d, "MMM d, yyyy") : "Not set";
+  return (
+    <label className={ROW}>
+      <span className="shrink-0 text-body">{label}</span>
+      <span
+        className={
+          value ? "text-body tabular-nums" : "text-body text-muted-foreground"
+        }
+      >
+        {shown}
+      </span>
+      <input
+        type="date"
+        aria-label={label}
+        className={NATIVE_OVERLAY}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onClick={(e) => {
+          // Desktop browsers only open the calendar from the (now
+          // invisible) icon; ask for it. Not available everywhere, and
+          // it throws without a user gesture.
+          try {
+            e.currentTarget.showPicker?.();
+          } catch {
+            /* the control still works by keyboard */
+          }
+        }}
+      />
+    </label>
+  );
+}
 
 function todayIso(): string {
   const d = new Date();
@@ -33,21 +90,30 @@ function plusWeeksIso(weeks: number): string {
 }
 
 interface BlockFormProps {
+  title: string;
   initial?: Partial<TrainingBlock>;
   onSubmit: (b: BlockCreateBody) => void;
   onCancel: () => void;
   saving: boolean;
   error?: string;
   submitLabel: string;
+  // Rendered under the fields (the edit form puts Delete here).
+  children?: React.ReactNode;
 }
 
+// Layout follows the iOS edit sheet: Cancel and the confirming action
+// are plain text buttons either side of the title (so neither is a
+// big bar and they never compete in size), the fields are one grouped
+// list, and anything destructive is its own group below.
 function BlockForm({
+  title,
   initial,
   onSubmit,
   onCancel,
   saving,
   error,
   submitLabel,
+  children,
 }: BlockFormProps) {
   const [name, setName] = useState(initial?.name ?? "");
   const [start, setStart] = useState(initial?.start_date ?? todayIso());
@@ -64,66 +130,73 @@ function BlockForm({
       primary_event: event,
     });
   };
+  const canSubmit = !saving && !!name.trim() && !!start && !!end;
 
   return (
-    <div className="space-y-3">
-      <label className="flex flex-col gap-1">
-        <span className="text-callout text-muted-foreground">Name</span>
-        <Input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="e.g. Fall 2026 Marathon Build"
-        />
-      </label>
-      <div className="grid grid-cols-2 gap-2">
-        <label className="flex flex-col gap-1">
-          <span className="text-callout text-muted-foreground">Start</span>
-          <Input
-            type="date"
-            value={start}
-            onChange={(e) => setStart(e.target.value)}
-          />
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className="text-callout text-muted-foreground">End</span>
-          <Input
-            type="date"
-            value={end}
-            onChange={(e) => setEnd(e.target.value)}
-          />
-        </label>
-      </div>
-      <label className="flex flex-col gap-1">
-        <span className="text-callout text-muted-foreground">Primary event</span>
-        <select
-          className={SELECT_CLASS}
-          value={event}
-          onChange={(e) => setEvent(e.target.value as BlockPrimaryEvent)}
+    <div className="space-y-4">
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+        <button
+          type="button"
+          onClick={onCancel}
+          disabled={saving}
+          className="min-h-11 justify-self-start text-body text-muted-foreground disabled:opacity-50"
         >
-          {BLOCK_PRIMARY_EVENTS.map((e) => (
-            <option key={e} value={e}>
-              {e}
-            </option>
-          ))}
-        </select>
-      </label>
-
-      {error && (
-        <p className="text-callout text-rose-700 dark:text-rose-300">{error}</p>
-      )}
-
-      <div className="flex gap-2">
-        <Button
-          className="flex-1"
+          Cancel
+        </button>
+        <h4 className="text-body font-semibold">{title}</h4>
+        <button
+          type="button"
           onClick={submit}
-          disabled={saving || !name.trim() || !start || !end}
+          disabled={!canSubmit}
+          className="min-h-11 justify-self-end text-body font-semibold text-foreground disabled:text-muted-foreground/50"
         >
           {saving ? "Saving…" : submitLabel}
-        </Button>
-        <Button variant="outline" onClick={onCancel} disabled={saving}>
-          Cancel
-        </Button>
+        </button>
       </div>
+
+      <div className="divide-y divide-border rounded-xl bg-muted/60">
+        <label className={ROW}>
+          <span className="shrink-0 text-body">Name</span>
+          <input
+            className={FIELD}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Fall 2026 Build"
+          />
+        </label>
+        <DateRow label="Start" value={start} onChange={setStart} />
+        <DateRow label="End" value={end} onChange={setEnd} />
+        <label className={ROW}>
+          <span className="shrink-0 text-body">Event</span>
+          <span className="flex items-center gap-1.5 text-body capitalize">
+            {event}
+            <ChevronsUpDown
+              className="size-4 text-muted-foreground"
+              aria-hidden
+            />
+          </span>
+          <select
+            aria-label="Event"
+            className={NATIVE_OVERLAY}
+            value={event}
+            onChange={(e) => setEvent(e.target.value as BlockPrimaryEvent)}
+          >
+            {BLOCK_PRIMARY_EVENTS.map((e) => (
+              <option key={e} value={e}>
+                {e}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      {error && (
+        <p className="px-1 text-callout text-rose-700 dark:text-rose-300">
+          {error}
+        </p>
+      )}
+
+      {children}
     </div>
   );
 }
@@ -165,23 +238,14 @@ function BlockRow({ block }: { block: TrainingBlock }) {
   // left the dates half the width and put a destructive control one
   // slip of the thumb from the edit one.
   if (editing) {
+    const close = () => {
+      setEditing(false);
+      setConfirmDel(false);
+    };
     return (
-      <div className="space-y-3 p-4">
-        <div className="flex items-center justify-between">
-          <h4 className="text-body font-semibold">Edit block</h4>
-          <button
-            type="button"
-            onClick={() => {
-              setEditing(false);
-              setConfirmDel(false);
-            }}
-            className="-m-2 grid size-11 place-items-center text-muted-foreground hover:text-foreground"
-            aria-label="Close"
-          >
-            <X className="size-5" />
-          </button>
-        </div>
+      <div className="p-4">
         <BlockForm
+          title="Edit block"
           initial={block}
           saving={updateMut.isPending}
           error={
@@ -189,46 +253,46 @@ function BlockRow({ block }: { block: TrainingBlock }) {
           }
           submitLabel="Save"
           onSubmit={(body) => updateMut.mutate(body)}
-          onCancel={() => {
-            setEditing(false);
-            setConfirmDel(false);
-          }}
-        />
-        <div className="border-t border-border pt-3">
+          onCancel={close}
+        >
+          {/* Delete is its own group, like the fields above, so it reads
+              as a separate action and not as a third form button. The
+              confirm step swaps it for two equal buttons. */}
           {confirmDel ? (
-            <div className="flex items-center gap-2">
-              <Button
-                variant="destructive"
-                className="flex-1"
-                onClick={() => deleteMut.mutate()}
-                disabled={deleteMut.isPending || updateMut.isPending}
-              >
-                {deleteMut.isPending ? "Deleting…" : "Delete this block"}
-              </Button>
-              <Button
-                variant="outline"
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
                 onClick={() => setConfirmDel(false)}
                 disabled={deleteMut.isPending}
+                className="min-h-12 rounded-xl bg-muted/60 text-body disabled:opacity-50"
               >
                 Keep
-              </Button>
+              </button>
+              <button
+                type="button"
+                onClick={() => deleteMut.mutate()}
+                disabled={deleteMut.isPending || updateMut.isPending}
+                className="min-h-12 rounded-xl bg-rose-600 text-body font-semibold text-white disabled:opacity-50"
+              >
+                {deleteMut.isPending ? "Deleting…" : "Delete"}
+              </button>
             </div>
           ) : (
             <button
               type="button"
               onClick={() => setConfirmDel(true)}
               disabled={updateMut.isPending}
-              className="min-h-11 text-callout text-rose-700 disabled:opacity-50 dark:text-rose-400"
+              className="min-h-12 w-full rounded-xl bg-muted/60 text-body text-rose-700 disabled:opacity-50 dark:text-rose-400"
             >
-              Delete block…
+              Delete block
             </button>
           )}
           {deleteMut.isError && (
-            <p className="mt-2 text-callout text-rose-700 dark:text-rose-400">
+            <p className="px-1 text-callout text-rose-700 dark:text-rose-400">
               Delete failed: {(deleteMut.error as Error).message}
             </p>
           )}
-        </div>
+        </BlockForm>
       </div>
     );
   }
@@ -314,19 +378,9 @@ export function BlocksSection() {
 
       {creating && (
         <Card>
-          <CardContent className="space-y-3 p-4">
-            <div className="flex items-center justify-between">
-              <h4 className="text-body font-semibold">New block</h4>
-              <button
-                type="button"
-                onClick={() => setCreating(false)}
-                className="-m-2 grid size-11 place-items-center text-muted-foreground hover:text-foreground"
-                aria-label="Close"
-              >
-                <X className="size-5" />
-              </button>
-            </div>
+          <CardContent className="p-4">
             <BlockForm
+              title="New block"
               saving={createMut.isPending}
               error={
                 createMut.isError
