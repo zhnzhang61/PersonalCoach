@@ -147,6 +147,105 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+/* ── Type system v2 ────────────────────────────────────────────────
+ * One scale, named by role, so a size is chosen by what the text IS
+ * (a caption, a body line) and not by eye. Sizes follow the iOS text
+ * styles because the app is read mostly on an iPhone at arm's length:
+ * body is 17px and nothing readable goes under 12px.
+ *
+ *   text-display   44  hero numbers (a pace, an HRV value)
+ *   text-title-lg  34  page title
+ *   text-title     22  headline of a card
+ *   text-heading   20  section heading
+ *   text-body      17  anything meant to be read: descriptions, steps
+ *   text-callout   15  secondary lines, status, buttons
+ *   text-caption   13  meta: sources, timestamps, hints
+ *   text-label     12  small caps labels (the floor; chart ticks may be 11)
+ *
+ * Each token carries its own line-height (and weight/tracking for
+ * headings), so `text-title` alone is a complete heading style.
+ * `lib/utils.ts` teaches tailwind-merge that these are font sizes;
+ * without that it treats `text-body` as a colour and drops one of
+ * `text-body text-muted-foreground`.
+ *
+ * Rollout is page by page. A page opts in by putting `type-v2` on its
+ * root element (see app/setup/page.tsx); pages without it are unchanged.
+ */
+@theme {
+  --text-display: 2.75rem;
+  --text-display--line-height: 1.05;
+  --text-display--letter-spacing: -0.022em;
+  --text-display--font-weight: 700;
+  --text-title-lg: 2.125rem;
+  --text-title-lg--line-height: 1.12;
+  --text-title-lg--letter-spacing: -0.02em;
+  --text-title-lg--font-weight: 700;
+  --text-title: 1.375rem;
+  --text-title--line-height: 1.2;
+  --text-title--letter-spacing: -0.015em;
+  --text-title--font-weight: 600;
+  --text-heading: 1.25rem;
+  --text-heading--line-height: 1.25;
+  --text-heading--letter-spacing: -0.01em;
+  --text-heading--font-weight: 600;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.45;
+  --text-callout: 0.9375rem;
+  --text-callout--line-height: 1.4;
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.35;
+  --text-label: 0.75rem;
+  --text-label--line-height: 1.3;
+  --text-label--letter-spacing: 0.06em;
+  --text-label--font-weight: 600;
+}
+
+:root {
+  /* The system UI font. On iPhone, iPad and Mac `system-ui` IS San
+   * Francisco (and PingFang SC for Chinese), supplied by the OS, so no
+   * font file is shipped and none is licensed. Geist (already loaded)
+   * covers other platforms. */
+  --font-ui: system-ui, -apple-system, "SF Pro Text", var(--font-geist-sans),
+    "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+  /* SF Rounded on Apple devices — the face watchOS uses for numbers. */
+  --font-ui-rounded: ui-rounded, "SF Pro Rounded", var(--font-ui);
+}
+
+.type-v2 {
+  font-family: var(--font-ui);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+}
+/* Headings were serif (Lora); inside v2 they are the UI font, bold. */
+.type-v2 .font-heading {
+  font-family: var(--font-ui);
+  letter-spacing: -0.02em;
+}
+.type-v2 h1.font-heading {
+  font-weight: 700;
+}
+.type-v2 .eyebrow {
+  font-size: var(--text-label);
+  line-height: var(--text-label--line-height);
+  letter-spacing: var(--text-label--letter-spacing);
+}
+.type-v2 .font-rounded {
+  font-family: var(--font-ui-rounded);
+}
+/* Controls: 15px labels and a 44px minimum height, the smallest target
+ * a thumb hits reliably. Fields are 17px (iOS zooms the page when a
+ * focused field is under 16px). */
+.type-v2 [data-slot="button"] {
+  font-size: var(--text-callout);
+  min-height: 2.75rem;
+  padding-inline: 1rem;
+}
+.type-v2 [data-slot="input"],
+.type-v2 select {
+  font-size: var(--text-body);
+  min-height: 2.75rem;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

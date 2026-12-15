@@ -18,7 +18,7 @@ import {
 } from "@/lib/types";
 
 const SELECT_CLASS =
-  "w-full appearance-none rounded-md border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-warm-accent/40";
+  "w-full appearance-none rounded-md border border-border bg-background px-3 py-2 text-body focus:outline-none focus:ring-2 focus:ring-warm-accent/40";
 
 function todayIso(): string {
   const d = new Date();
@@ -67,7 +67,7 @@ function BlockForm({
   return (
     <div className="space-y-3">
       <label className="flex flex-col gap-1">
-        <span className="eyebrow text-[10px]">Name</span>
+        <span className="eyebrow">Name</span>
         <Input
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -76,7 +76,7 @@ function BlockForm({
       </label>
       <div className="grid grid-cols-2 gap-2">
         <label className="flex flex-col gap-1">
-          <span className="eyebrow text-[10px]">Start</span>
+          <span className="eyebrow">Start</span>
           <Input
             type="date"
             value={start}
@@ -84,7 +84,7 @@ function BlockForm({
           />
         </label>
         <label className="flex flex-col gap-1">
-          <span className="eyebrow text-[10px]">End</span>
+          <span className="eyebrow">End</span>
           <Input
             type="date"
             value={end}
@@ -93,7 +93,7 @@ function BlockForm({
         </label>
       </div>
       <label className="flex flex-col gap-1">
-        <span className="eyebrow text-[10px]">Primary event</span>
+        <span className="eyebrow">Primary event</span>
         <select
           className={SELECT_CLASS}
           value={event}
@@ -108,7 +108,7 @@ function BlockForm({
       </label>
 
       {error && (
-        <p className="text-xs text-rose-700 dark:text-rose-300">{error}</p>
+        <p className="text-caption text-rose-700 dark:text-rose-300">{error}</p>
       )}
 
       <div className="flex gap-2">
@@ -164,14 +164,14 @@ function BlockRow({ block }: { block: TrainingBlock }) {
       <Card>
         <CardContent className="space-y-3 p-4">
           <div className="flex items-center justify-between">
-            <h4 className="text-sm font-semibold">Edit block</h4>
+            <h4 className="text-body font-semibold">Edit block</h4>
             <button
               type="button"
               onClick={() => setEditing(false)}
-              className="text-muted-foreground hover:text-foreground"
+              className="-m-2 grid size-11 place-items-center text-muted-foreground hover:text-foreground"
               aria-label="Close"
             >
-              <X className="size-4" />
+              <X className="size-5" />
             </button>
           </div>
           <BlockForm
@@ -195,20 +195,26 @@ function BlockRow({ block }: { block: TrainingBlock }) {
     <Card>
       <CardContent className="flex items-start justify-between gap-3 p-4">
         <div className="min-w-0">
-          <p className="truncate text-sm font-semibold">{block.name}</p>
-          <p className="text-xs text-muted-foreground">
+          <p className="truncate text-body font-semibold">{block.name}</p>
+          <p className="text-callout tabular-nums text-muted-foreground">
             {block.start_date} → {block.end_date}
-            {block.primary_event ? ` · ${block.primary_event}` : ""}
           </p>
+          {/* Own line: at 15px "dates · event" no longer fits beside the
+              two 44px buttons on a phone and broke mid-phrase. */}
+          {block.primary_event && (
+            <p className="text-caption capitalize text-muted-foreground">
+              {block.primary_event}
+            </p>
+          )}
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
             onClick={() => setEditing(true)}
-            className="rounded-md border border-border bg-background p-1.5 text-muted-foreground hover:bg-muted/40 hover:text-foreground"
+            className="grid size-11 place-items-center rounded-lg border border-border bg-background text-muted-foreground hover:bg-muted/40 hover:text-foreground"
             aria-label="Edit block"
           >
-            <Pencil className="size-3.5" />
+            <Pencil className="size-[1.125rem]" />
           </button>
           {confirmDel ? (
             <Button
@@ -223,10 +229,10 @@ function BlockRow({ block }: { block: TrainingBlock }) {
             <button
               type="button"
               onClick={() => setConfirmDel(true)}
-              className="rounded-md border border-border bg-background p-1.5 text-muted-foreground hover:bg-rose-500/10 hover:text-rose-600"
+              className="grid size-11 place-items-center rounded-lg border border-border bg-background text-muted-foreground hover:bg-rose-500/10 hover:text-rose-600"
               aria-label="Delete block"
             >
-              <Trash2 className="size-3.5" />
+              <Trash2 className="size-[1.125rem]" />
             </button>
           )}
         </div>
@@ -261,7 +267,7 @@ export function BlocksSection() {
   return (
     <section className="space-y-3">
       <div className="flex items-center justify-between">
-        <h2 className="font-heading text-lg font-semibold">Training blocks</h2>
+        <h2 className="font-heading text-heading">Training blocks</h2>
         {!creating && (
           <Button
             variant="outline"
@@ -274,7 +280,7 @@ export function BlocksSection() {
           </Button>
         )}
       </div>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-callout text-muted-foreground">
         A training block is one cycle (e.g. a marathon build). Runs auto-attach
         to whichever block covers their date.
       </p>
@@ -283,14 +289,14 @@ export function BlocksSection() {
         <Card>
           <CardContent className="space-y-3 p-4">
             <div className="flex items-center justify-between">
-              <h4 className="text-sm font-semibold">New block</h4>
+              <h4 className="text-body font-semibold">New block</h4>
               <button
                 type="button"
                 onClick={() => setCreating(false)}
-                className="text-muted-foreground hover:text-foreground"
+                className="-m-2 grid size-11 place-items-center text-muted-foreground hover:text-foreground"
                 aria-label="Close"
               >
-                <X className="size-4" />
+                <X className="size-5" />
               </button>
             </div>
             <BlockForm
@@ -314,7 +320,7 @@ export function BlocksSection() {
           <Skeleton className="h-16 w-full" />
         </div>
       ) : blocks.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No blocks yet.</p>
+        <p className="text-callout text-muted-foreground">No blocks yet.</p>
       ) : (
         <div className="space-y-2">
           {blocks.map((b) => (

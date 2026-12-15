@@ -8,7 +8,7 @@ import { SyncSection } from "@/components/setup/sync-section";
 export default function SetupPage() {
   return (
     <SetupRefresh>
-      <div className="mx-auto w-full max-w-3xl">
+      <div className="type-v2 mx-auto w-full max-w-3xl">
         <PageHeader eyebrow={<TodayEyebrow />} title="Setup" />
         <div className="space-y-6 px-5 pb-8 sm:px-8">
           <SyncSection />

@@ -236,6 +236,27 @@ mutation 的 modal 要有 `isMounted` 守卫。见 memory 里的
 
 ---
 
+### 字体与字号系统(v2,逐页迁移)
+
+定义在 `web/app/globals.css`。字号按 iOS 的文字样式定,因为这个 app 主要在手机上看。
+
+| Class | 字号 | 用在哪里 |
+|---|---|---|
+| `text-display` | 44px | 最醒目的数字 |
+| `text-title-lg` | 34px | 页面标题 |
+| `text-title` | 22px | 卡片的主标题 |
+| `text-heading` | 20px | 分区标题 |
+| `text-body` | 17px | 需要读的正文 |
+| `text-callout` | 15px | 次要说明、状态、按钮 |
+| `text-caption` | 13px | 来源、时间、提示 |
+| `text-label` | 12px | 小号大写标签;这是下限(图表刻度可以用 11px) |
+
+- 每个 class 自带行高(标题还带字重和字间距),不要再配 `leading-*`。
+- 字体:`--font-ui` 是系统界面字体。在 Apple 设备上它就是 San Francisco(中文是苹方),由系统提供;其他平台用 Geist。`--font-ui-rounded`(class `font-rounded`)是 SF Rounded,用于数字。
+- v2 里的控件:按钮文字 15px、最小高度 44px;输入框 17px。
+- 页面在根元素上加 `type-v2` 即启用。目前已迁移:`/setup`。未迁移的页面仍在用 `text-xs`/`text-sm`;并且因为 `--font-sans` 一直没有对应到真实字体,它们的正文显示为浏览器默认的衬线字体。
+- `web/lib/utils.ts` 把这八个字号名登记给了 tailwind-merge。新增字号 token 时那里也要加,否则 `cn()` 会把它当成颜色,和 `text-muted-foreground` 放在一起时丢掉一个。
+
 ## 3. 后端
 
 `backend/` Python 包。FastAPI 进程（`api_server.py`）是唯一数据源——其它

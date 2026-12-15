@@ -44,13 +44,14 @@ export function StravaSection() {
         <div className="flex items-start justify-between gap-3">
           <div>
             <div className="eyebrow">Strava</div>
-            <div className="font-heading mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
+            <div className="font-heading mt-1 text-title">
               {status.isLoading ? <Skeleton className="h-7 w-40" /> : headline}
             </div>
           </div>
           {s?.configured && !s.connected && (
             <a
               href="/oauth/strava/start"
+              data-slot="button"
               className={cn(buttonVariants({ size: "lg" }), "shrink-0 gap-1.5")}
             >
               <ExternalLink className="size-4" aria-hidden />
@@ -71,37 +72,37 @@ export function StravaSection() {
         </div>
 
         {status.isError && (
-          <p className="text-sm text-rose-700 dark:text-rose-400">
+          <p className="text-callout text-rose-700 dark:text-rose-400">
             Could not reach API: {(status.error as Error).message}
           </p>
         )}
         {s && !s.configured && (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-callout text-muted-foreground">
             Add STRAVA_CLIENT_ID and STRAVA_CLIENT_SECRET to .env (from
             strava.com/settings/api), then restart the API.
           </p>
         )}
         {s?.configured && !s.connected && (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-callout text-muted-foreground">
             Connect from the Mac that runs the server — Strava returns to
             localhost. Keep “edit activities” ticked so run names can be
             pushed.
           </p>
         )}
         {s?.connected && s.can_write && (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-callout text-muted-foreground">
             Saving a run’s name also renames it on Strava. Run pages link
             to the Strava activity.
           </p>
         )}
         {s?.connected && !s.can_write && (
-          <p className="text-sm text-amber-700 dark:text-amber-400">
+          <p className="text-callout text-amber-700 dark:text-amber-400">
             Links work, but renaming needs the “edit activities”
             permission. Disconnect and connect again with it ticked.
           </p>
         )}
         {disconnect.isError && (
-          <p className="text-sm text-rose-700 dark:text-rose-400">
+          <p className="text-callout text-rose-700 dark:text-rose-400">
             Disconnect failed: {(disconnect.error as Error).message}
           </p>
         )}

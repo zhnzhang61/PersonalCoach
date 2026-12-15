@@ -58,7 +58,7 @@ export function SyncSection() {
           <div className="flex items-start justify-between gap-3">
             <div>
               <div className="eyebrow">Garmin sync</div>
-              <div className="font-heading mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
+              <div className="font-heading mt-1 text-title">
                 {status.isLoading ? (
                   <Skeleton className="h-7 w-40" />
                 ) : lastSyncRel ? (
@@ -67,16 +67,6 @@ export function SyncSection() {
                   "No data yet"
                 )}
               </div>
-              {status.data?.outcome === "ok" && (
-                <p className="mt-1 text-sm text-emerald-700 dark:text-emerald-400">
-                  Last attempt succeeded.
-                </p>
-              )}
-              {status.data?.outcome === "error" && (
-                <p className="mt-1 text-sm text-rose-700 dark:text-rose-400">
-                  Last attempt failed (not a token issue).
-                </p>
-              )}
             </div>
             <Button
               type="button"
@@ -93,7 +83,20 @@ export function SyncSection() {
             </Button>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+          {/* Outcome sits under the header row, full width: next to the
+              button it had half the card and wrapped onto two lines. */}
+          {status.data?.outcome === "ok" && (
+            <p className="-mt-2 text-callout text-emerald-700 dark:text-emerald-400">
+              Last attempt succeeded.
+            </p>
+          )}
+          {status.data?.outcome === "error" && (
+            <p className="-mt-2 text-callout text-rose-700 dark:text-rose-400">
+              Last attempt failed (not a token issue).
+            </p>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-2 text-caption text-muted-foreground">
             <span>
               Source:{" "}
               {officialIsDefault
@@ -116,29 +119,29 @@ export function SyncSection() {
           </div>
 
           {sync.data?.ok && (
-            <p className="text-sm text-emerald-700 dark:text-emerald-400">
+            <p className="text-callout text-emerald-700 dark:text-emerald-400">
               Sync complete{sync.data.source ? ` (${sync.data.source})` : ""}.
             </p>
           )}
           {sync.data?.reason === "no_api_key" && (
-            <p className="text-sm text-rose-700 dark:text-rose-400">
+            <p className="text-callout text-rose-700 dark:text-rose-400">
               No Garmin API key: add GARMIN_PERSONAL_API_KEY to .env.
             </p>
           )}
           {sync.data?.reason === "api_key_rejected" && (
-            <p className="text-sm text-rose-700 dark:text-rose-400">
+            <p className="text-callout text-rose-700 dark:text-rose-400">
               Garmin rejected the API key (expired or deleted). Create a new
               one at connect.garmin.com → Settings → Personal API Key and
               update .env.
             </p>
           )}
           {sync.data?.reason === "error" && (
-            <p className="text-sm text-rose-700 dark:text-rose-400">
+            <p className="text-callout text-rose-700 dark:text-rose-400">
               Sync failed: {sync.data.stderr?.trim() || "see server logs"}
             </p>
           )}
           {sync.error && (
-            <p className="text-sm text-rose-700 dark:text-rose-400">
+            <p className="text-callout text-rose-700 dark:text-rose-400">
               Could not reach API: {(sync.error as Error).message}
             </p>
           )}
@@ -245,19 +248,19 @@ function RefreshTokenCard() {
       <CardContent className="space-y-4 p-5 sm:p-6">
         <div>
           <div className="eyebrow">Token expired</div>
-          <h3 className="font-heading mt-1 text-xl font-semibold tracking-tight sm:text-2xl">
+          <h3 className="font-heading mt-1 text-heading">
             Refresh Garmin login
           </h3>
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="mt-2 text-callout text-muted-foreground">
             Garmin tokens expire every day or two. Tap below, sign in to
             Garmin, then copy the ticket from the redirect URL and paste it
             back here.
           </p>
         </div>
 
-        <ol className="space-y-3 text-sm">
+        <ol className="space-y-4 text-body">
           <li className="flex items-start gap-3">
-            <span className="font-heading mt-0.5 text-base font-semibold text-foreground">
+            <span className="font-heading text-body font-semibold text-foreground">
               1.
             </span>
             <div className="flex-1 space-y-2">
@@ -276,6 +279,7 @@ function RefreshTokenCard() {
                   new tab would just be left blank. */}
               <a
                 href={chromeDeepLink(GARMIN_SSO_URL)}
+                data-slot="button"
                 className={cn(
                   buttonVariants({ variant: "secondary" }),
                   "w-full sm:w-auto",
@@ -287,21 +291,21 @@ function RefreshTokenCard() {
             </div>
           </li>
           <li className="flex items-start gap-3">
-            <span className="font-heading mt-0.5 text-base font-semibold text-foreground">
+            <span className="font-heading text-body font-semibold text-foreground">
               2.
             </span>
             <p className="flex-1">
               Sign in. The page will redirect to a &ldquo;Site can&rsquo;t be
               reached&rdquo; error — that&rsquo;s expected. Copy the entire
               URL from the address bar (or just the{" "}
-              <code className="rounded bg-muted px-1 py-0.5 text-xs">
+              <code className="rounded bg-muted px-1 py-0.5 font-mono text-caption">
                 ST-...-sso
               </code>{" "}
               portion).
             </p>
           </li>
           <li className="flex items-start gap-3">
-            <span className="font-heading mt-0.5 text-base font-semibold text-foreground">
+            <span className="font-heading text-body font-semibold text-foreground">
               3.
             </span>
             <div className="flex-1 space-y-2">
@@ -322,11 +326,11 @@ function RefreshTokenCard() {
                     {refresh.isPending ? "Exchanging…" : "Paste & refresh"}
                   </Button>
                   {pasteError && (
-                    <p className="text-sm text-rose-700 dark:text-rose-400">
+                    <p className="text-callout text-rose-700 dark:text-rose-400">
                       {pasteError}
                     </p>
                   )}
-                  <p className="pt-1 text-xs text-muted-foreground">
+                  <p className="pt-1 text-caption text-muted-foreground">
                     Or paste it manually:
                   </p>
                 </>
@@ -344,7 +348,7 @@ function RefreshTokenCard() {
                 value={ticket}
                 onChange={(e) => setTicket(e.target.value)}
                 placeholder="https://...?ticket=ST-... or ST-...-sso"
-                className="font-mono text-xs"
+                className="font-mono"
                 autoCapitalize="off"
                 autoCorrect="off"
                 spellCheck={false}
@@ -362,17 +366,17 @@ function RefreshTokenCard() {
         </ol>
 
         {refresh.data?.ok && (
-          <p className="text-sm text-emerald-700 dark:text-emerald-400">
+          <p className="text-callout text-emerald-700 dark:text-emerald-400">
             ✓ Token refreshed. You can hit Sync now to pull fresh data.
           </p>
         )}
         {refresh.data && !refresh.data.ok && (
-          <p className="text-sm text-rose-700 dark:text-rose-400">
+          <p className="text-callout text-rose-700 dark:text-rose-400">
             Exchange failed: {refresh.data.stderr?.trim() || "unknown error"}
           </p>
         )}
         {refresh.error && (
-          <p className="text-sm text-rose-700 dark:text-rose-400">
+          <p className="text-callout text-rose-700 dark:text-rose-400">
             Could not reach API: {(refresh.error as Error).message}
           </p>
         )}
