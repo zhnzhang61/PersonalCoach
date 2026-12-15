@@ -68,7 +68,10 @@ export function TrainingSelector() {
     return <div className="h-24 w-full animate-pulse rounded-2xl bg-muted/50" />;
   }
 
-  if (blocksQuery.isError) {
+  // TanStack Query keeps the last good data when a background refetch
+  // fails, and sets isError too. The error view is only for "nothing to
+  // show"; with data in hand we keep showing it.
+  if (blocksQuery.isError && !blocksQuery.data) {
     return (
       <Surface>
         <SurfaceMessage tone="error">

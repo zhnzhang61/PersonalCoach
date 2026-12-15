@@ -47,8 +47,16 @@ export function RunList() {
     );
   }
 
-  // Both sources failed: nothing to show but the error.
-  if (runsQuery.isError && manualQuery.isError) {
+  // Nothing at all to show: both sources failed and neither has data
+  // from an earlier load. (After a failed background refetch TanStack
+  // Query keeps the last good data and sets isError as well; that case
+  // falls through and lists what it has under the notice below.)
+  if (
+    runsQuery.isError &&
+    manualQuery.isError &&
+    !runsQuery.data &&
+    !manualQuery.data
+  ) {
     return (
       <Surface>
         <SurfaceMessage tone="error">
@@ -58,13 +66,17 @@ export function RunList() {
       </Surface>
     );
   }
-  // One failed: keep what did load on screen and say which half is
-  // missing, rather than hiding good data behind the error.
-  const partialError = runsQuery.isError
-    ? `Watch runs could not be loaded: ${(runsQuery.error as Error | null)?.message ?? "please retry."}`
-    : manualQuery.isError
-      ? `Logged activities could not be loaded: ${(manualQuery.error as Error | null)?.message ?? "please retry."}`
-      : null;
+  // Something failed but there is data to show: keep it on screen and
+  // say what is missing or possibly out of date.
+  const msg = (e: unknown) => (e as Error | null)?.message ?? "please retry.";
+  const partialError =
+    runsQuery.isError && manualQuery.isError
+      ? `Could not refresh activities, showing the last loaded list: ${msg(runsQuery.error)}`
+      : runsQuery.isError
+        ? `Watch runs could not be ${runsQuery.data ? "refreshed" : "loaded"}: ${msg(runsQuery.error)}`
+        : manualQuery.isError
+          ? `Logged activities could not be ${manualQuery.data ? "refreshed" : "loaded"}: ${msg(manualQuery.error)}`
+          : null;
   const partialNotice = partialError ? (
     <Surface>
       <SurfaceMessage tone="error">{partialError}</SurfaceMessage>

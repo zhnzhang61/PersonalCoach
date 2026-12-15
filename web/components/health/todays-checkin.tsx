@@ -64,7 +64,11 @@ export function TodaysCheckin() {
       </Section>
     );
   }
-  if (query.isError) {
+  // TanStack Query keeps the last good data when a background refetch
+  // fails, and sets isError too. The error view is only for "nothing to
+  // show"; with data in hand we keep showing it.
+  // (Replacing the card here would also unmount a half-typed edit.)
+  if (query.isError && !query.data) {
     return (
       <Section title="Check-in">
         <Surface>
