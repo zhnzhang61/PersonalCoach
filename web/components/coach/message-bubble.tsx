@@ -59,6 +59,10 @@ export function MessageBubble({ message }: Props) {
     }
   };
 
+  // A turn that only called tools is stored with empty text; an empty
+  // bubble with a Copy button under it says nothing.
+  if (!message.content.trim()) return null;
+
   return (
     <div
       className={cn(

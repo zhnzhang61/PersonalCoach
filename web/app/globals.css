@@ -405,6 +405,11 @@
  * left lists without bullets and headings like body text. These rules
  * are the whole style: everything is body size (17px); a heading is the
  * same size in semibold; only code and tables step down to 15px. */
+/* Long unbroken strings (a tool name, a URL) break instead of pushing
+ * the bubble, and the page, wider than the screen. */
+.coach-md {
+  overflow-wrap: anywhere;
+}
 .coach-md > * + * {
   margin-top: 0.6em;
 }

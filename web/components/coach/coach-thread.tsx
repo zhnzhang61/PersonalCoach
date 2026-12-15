@@ -20,8 +20,6 @@ import {
   extractFirstSentence,
   setTodaysRead,
 } from "@/lib/todays-read";
-import { PageHeader } from "@/components/page-header";
-import { TodayEyebrow } from "@/components/today-eyebrow";
 import { MessageBubble } from "./message-bubble";
 import { SessionDivider } from "./session-divider";
 import { DayDivider } from "./day-divider";
@@ -488,15 +486,9 @@ export function CoachThread() {
     // away" report. The flex layout wasn't load-bearing here. Keep min-h
     // so short sessions still anchor the input row.
     <div className="min-h-[calc(100vh-180px)]">
-      {/* Top of the page. The large title scrolls away like on every
-        * other page and PageHeader's slim bar takes over; the action row
-        * pins directly under that bar. (Title, subtitle and actions used
-        * to be pinned together, which kept about 190px of a phone screen
-        * out of the conversation.) The negative margins undo the page
-        * padding so the header spans the width. */}
-      <div className="-mx-5 sm:-mx-8">
-        <PageHeader eyebrow={<TodayEyebrow />} title="Coach" />
-      </div>
+      {/* The action row pins directly under the page's slim title bar
+        * (44px + the status-bar inset). The negative margins undo the
+        * page padding so it spans the width. */}
       <div
         className="sticky z-20 -mx-5 mb-4 flex items-center justify-between gap-2 border-b border-border bg-background/90 px-5 py-2 backdrop-blur-md sm:-mx-8 sm:px-8"
         style={{ top: "calc(2.75rem + env(safe-area-inset-top))" }}
