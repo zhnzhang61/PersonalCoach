@@ -116,10 +116,26 @@ export function PlanCalendar() {
     return items
       .filter((e) => e.source !== "google_error")
       .filter((e) => {
-        const s = e.start.slice(0, 10);
-        const en = e.end ? e.end.slice(0, 10) : s;
-        if (e.all_day) return s <= selectedDay && selectedDay < (en > s ? en : nextDay(s));
-        return s <= selectedDay && selectedDay <= en;
+        if (e.all_day) {
+          // Date-only strings: no time zone involved.
+          const s = e.start.slice(0, 10);
+          const en = e.end ? e.end.slice(0, 10) : s;
+          return s <= selectedDay && selectedDay < (en > s ? en : nextDay(s));
+        }
+        // A timed event carries its own UTC offset (a flight booked in
+        // another zone). The grid places it on the browser-local day,
+        // so the list must use that same day, not the date written in
+        // the string.
+        // Overlap test against the day's bounds, end exclusive: an
+        // event ending exactly at midnight has no time on the next day.
+        const dayStart = new Date(selectedDay + "T00:00:00").getTime();
+        const dayEnd = dayStart + 24 * 60 * 60 * 1000;
+        const start = new Date(e.start).getTime();
+        if (Number.isNaN(start)) return e.start.slice(0, 10) === selectedDay;
+        const endRaw = e.end ? new Date(e.end).getTime() : NaN;
+        // No end, or a zero-length event: treat it as an instant.
+        const end = Number.isNaN(endRaw) || endRaw <= start ? start + 1 : endRaw;
+        return start < dayEnd && end > dayStart;
       })
       .sort((a, b) =>
         a.all_day === b.all_day ? a.start.localeCompare(b.start) : a.all_day ? -1 : 1,
@@ -211,8 +227,7 @@ export function PlanCalendar() {
             }}
             dateClick={(arg) => setSelectedDay(arg.dateStr.slice(0, 10))}
             eventClick={(arg) => {
-              const start = arg.event.startStr.slice(0, 10);
-              if (start) setSelectedDay(start);
+              if (arg.event.start) setSelectedDay(isoDay(arg.event.start));
             }}
             dayCellClassNames={(arg) =>
               isoDay(arg.date) === selectedDay ? ["is-picked"] : []
