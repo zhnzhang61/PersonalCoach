@@ -20,8 +20,11 @@ import {
 // A form row: label on the left, the value right-aligned in the same
 // 17px. One field per row, so nothing depends on two controls sharing
 // a line.
+// The row draws the focus ring itself: the control inside either has no
+// outline (the name field) or is invisible (the date/select overlay),
+// so without this a keyboard user could not see which field is active.
 const ROW =
-  "relative flex min-h-12 items-center justify-between gap-4 overflow-hidden px-4";
+  "relative flex min-h-12 items-center justify-between gap-4 overflow-hidden px-4 first:rounded-t-xl last:rounded-b-xl has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-inset has-[:focus-visible]:ring-ring";
 const FIELD =
   "min-w-0 flex-1 bg-transparent text-right text-body outline-none placeholder:text-muted-foreground/60";
 // Native date and select controls are drawn differently by every
