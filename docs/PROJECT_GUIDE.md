@@ -133,7 +133,7 @@ with charts (taller) and tables full-width below.
 
 | Tab | Route | What's there |
 |---|---|---|
-| Health | `/` | Today's check-in card, context-events card, readiness, recovery/sleep charts |
+| Health | `/` | In reading order: today (sleep and HRV tiles with their 14-day baseline, and the one-sentence read that opens the Coach), check-in (scores listed; Edit opens the scales), context (travel / illness / life stress; a row opens to reveal Delete, `+ Log` adds one), 30-day HRV vs resting HR chart, 30-day sleep chart. `/health/sleep` is last night's detail |
 | Activity | `/activity` | Run list + per-run detail (`/activity/[id]`): map (outdoor only) → run summary block → folded telemetry drawer (resp-vs-HR scatter + flippable resp×HR candles vs. own history) + "Ask AI about this run" |
 | Training | `/training` | In reading order: next 14 days of planned workouts (a row opens a full-screen read view of the session; Edit and Delete live there, and `+ Add` creates one), strength sessions (read-only movement guide with pictures: `GET /api/strength-sessions` reads `data/manual_inputs/strength_sessions.json`, pictures come from `data/exercise-images/` via `GET /api/exercise-images/{name}`; the coach edits both, no code change to add a movement), calendar (month grid; on phones events are coloured bars and the picked day's events are listed under the grid), history chart, cycle (cycle/week picker, totals, effort table, weekly miles), coaching tips (read-only, collapsed rows, coach-appended via `POST /api/coaching-tips`) |
 | Coach | `/coach` | Session-based chat thread (streaming), action pills, day dividers, live tool-call chips while the agent works (hidden once the answer lands) |
@@ -320,7 +320,7 @@ because the app is read mostly on a phone.
   for numbers.
 - Controls inside v2: 15px labels, 44px minimum height; fields 17px.
 - A page opts in with `type-v2` on its root element. Converted so far:
-  `/setup`, `/training`. The font is global (`--font-sans` maps to
+  `/setup`, `/training`, `/` (Health) and `/health/sleep`. The font is global (`--font-sans` maps to
   `--font-ui`), so pages not yet converted already read in the UI font;
   they keep raw `text-xs`/`text-sm` sizes and serif headings until
   converted.

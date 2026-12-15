@@ -160,13 +160,21 @@ export function SleepDetailView() {
                                   : "text-rose-700 dark:text-rose-400",
                             )}
                           >
-                            {d.label}
+                            {/* The tile is ~70px wide: just the
+                                number; one line under the grid says
+                                what it is compared with. */}
+                            {d.label.replace(" vs 7d avg", "")}
                           </div>
                         )}
                       </div>
                     );
                   })}
                 </div>
+                {!isLoading && data && (
+                  <p className="text-caption text-muted-foreground">
+                    Percentages compare with your 7-day average.
+                  </p>
+                )}
               </div>
             </div>
 

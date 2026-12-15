@@ -123,7 +123,7 @@ Tailwind。iPhone 优先布局。
 
 | Tab | 路由 | 内容 |
 |---|---|---|
-| Health | `/` | 今日 check-in 卡、context-events 卡、readiness、恢复/睡眠图表 |
+| Health | `/` | 按阅读顺序:今天(睡眠和 HRV 两个数字及其 14 天基线,加一句话解读,点它进入 Coach)、打卡(列出各项分数;Edit 打开评分)、情境(出行 / 生病 / 生活压力;点一行展开后可删除,`+ Log` 新增)、30 天 HRV 与静息心率图、30 天睡眠图。`/health/sleep` 是昨晚的睡眠详情 |
 | Activity | `/activity` | 跑步列表 + 单次详情（`/activity/[id]`）：地图（仅户外）→ run 汇总块 → 折叠的遥测抽屉（呼吸-心率散点 + 可翻转的呼吸×心率蜡烛图，对比自身历史）+ "Ask AI about this run" |
 | Training | `/training` | 按阅读顺序:未来 14 天的计划训练(点一行打开该节课的全屏只读页,Edit 和 Delete 在只读页里,`+ Add` 新建)、力量课图解(只读:`GET /api/strength-sessions` 读 `data/manual_inputs/strength_sessions.json`,图片在 `data/exercise-images/`,经 `GET /api/exercise-images/{name}` 提供;两处都由 coach 维护,加动作不用改代码)、日历(月视图;手机上事件显示为彩色横条,选中那天的事件列在月历下方)、历史图表、周期(周期/周选择、总量、强度分布表、每周里程)、coaching tips(只读,默认折叠,coach 经 `POST /api/coaching-tips` 追加) |
 | Coach | `/coach` | session 制聊天线程（流式）、action pills、day dividers、agent 工作时实时显示工具调用 chips（答案落地后隐藏） |
@@ -258,7 +258,7 @@ mutation 的 modal 要有 `isMounted` 守卫。见 memory 里的
 - 每个 class 自带行高(标题还带字重和字间距),不要再配 `leading-*`。
 - 字体:`--font-ui` 是系统界面字体。在 Apple 设备上它就是 San Francisco(中文是苹方),由系统提供;其他平台用 Geist。`--font-ui-rounded`(class `font-rounded`)是 SF Rounded,用于数字。
 - v2 里的控件:按钮文字 15px、最小高度 44px;输入框 17px。
-- 页面在根元素上加 `type-v2` 即启用。目前已迁移:`/setup`、`/training`。字体是全局的(`--font-sans` 对应到 `--font-ui`),所以未迁移的页面也已经用界面字体显示;它们的字号仍是 `text-xs`/`text-sm`,标题仍是衬线体,直到迁移为止。
+- 页面在根元素上加 `type-v2` 即启用。目前已迁移:`/setup`、`/training`、`/`(Health)和 `/health/sleep`。字体是全局的(`--font-sans` 对应到 `--font-ui`),所以未迁移的页面也已经用界面字体显示;它们的字号仍是 `text-xs`/`text-sm`,标题仍是衬线体,直到迁移为止。
 - v2 页面的公用部件在 `web/components/ui/`:`section.tsx`(`Section` = 上方标题加下方注释;`Surface` = 卡片;`SurfaceMessage` = 加载/错误/空状态的一行字)、`segmented.tsx`(几选一)、`stat-tile.tsx`(一个数字加名称)、`select-row.tsx` 和 `form-rows.tsx`(分组表单的各种行、带 Cancel / Save 的标题栏、带确认的删除组)。写新页面先用这些拼,不够再写新的。
 - 页面标题(`page-header.tsx`):大标题随页面滚走,之后顶部淡入一条 44px 高、写着同样标题的细栏。
 - 12px 下限的固定例外:底部导航栏的文字和图表坐标轴刻度是 11px。
