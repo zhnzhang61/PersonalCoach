@@ -82,7 +82,21 @@ export function ManualActivityForm({
   const [confirmDel, setConfirmDel] = useState(false);
   const showDistance = type === "run" || type === "swim";
 
+  // Duration and distance are plain text rows; Number("abc") is NaN,
+  // which would be sent as null and silently clear the field. Flag the
+  // row and block Save instead.
+  const badNumber = (raw: string) => {
+    const t = raw.trim();
+    if (t === "") return false;
+    const n = Number(t);
+    return !Number.isFinite(n) || n < 0;
+  };
+  const durationBad = badNumber(duration);
+  const distanceBad = showDistance && badNumber(distance);
+  const numberError = durationBad || distanceBad;
+
   const submit = () => {
+    if (numberError) return;
     onSubmit({
       date,
       type,
@@ -115,7 +129,7 @@ export function ManualActivityForm({
           <button
             type="button"
             onClick={submit}
-            disabled={pending || deletePending}
+            disabled={pending || deletePending || numberError}
             className={BAR_ACTION_PRIMARY}
           >
             {pending ? "Saving…" : saveLabel}
@@ -144,6 +158,7 @@ export function ManualActivityForm({
           placeholder="None"
           suffix="min"
           inputMode="decimal"
+          invalid={durationBad}
         />
         {showDistance && (
           <TextRow
@@ -153,9 +168,16 @@ export function ManualActivityForm({
             placeholder="None"
             suffix="mi"
             inputMode="decimal"
+            invalid={distanceBad}
           />
         )}
       </FormGroup>
+
+      {numberError && (
+        <p className="px-1 text-callout text-rose-700 dark:text-rose-300">
+          Duration and distance must be numbers.
+        </p>
+      )}
 
       <label className="block space-y-2">
         <span className="px-1 text-callout text-muted-foreground">
