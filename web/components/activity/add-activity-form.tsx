@@ -35,7 +35,7 @@ export function AddActivityForm() {
         Add
       </Button>
       {open && (
-        <FormSheet label="New activity" onClose={() => setOpen(false)}>
+        <FormSheet label="New activity">
           <ManualActivityForm
             title="New activity"
             pending={mutation.isPending}

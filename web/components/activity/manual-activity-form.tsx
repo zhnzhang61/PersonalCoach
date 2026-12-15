@@ -101,8 +101,10 @@ export function ManualActivityForm({
       date,
       type,
       description: desc,
-      duration_min: duration ? Number(duration) : null,
-      distance_mi: distance && showDistance ? Number(distance) : null,
+      // Trim first: "  " is empty (null), not Number("  ") === 0.
+      duration_min: duration.trim() ? Number(duration.trim()) : null,
+      distance_mi:
+        distance.trim() && showDistance ? Number(distance.trim()) : null,
       // Empty string → null so the activity stays an all-day event
       // instead of getting pinned to 00:00.
       start_time: startTime || null,

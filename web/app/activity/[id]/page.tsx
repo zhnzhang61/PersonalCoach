@@ -152,7 +152,7 @@ export default function ActivityDetailPage({
       />
 
       {editing && (
-        <FormSheet label="Edit run" onClose={() => setEditing(false)}>
+        <FormSheet label="Edit run">
           <EditRunForm run={run} onClose={() => setEditing(false)} />
         </FormSheet>
       )}

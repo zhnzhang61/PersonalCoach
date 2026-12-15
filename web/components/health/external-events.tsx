@@ -298,10 +298,8 @@ function AddEventModal({
     <div
       role="dialog"
       aria-modal="true"
+      // No close on a backdrop click: see FormSheet in ui/form-rows.
       className={SHEET_BACKDROP}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
     >
       <div className={SHEET_PANEL}>
         <div className={SHEET_BAR_STRIP}>

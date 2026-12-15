@@ -101,12 +101,16 @@ export function EditWorkoutModal({
 }: EditWorkoutModalProps) {
   const [form, setForm] = useState<FormState>(() => toForm(initial, defaultDate));
   const [confirmDel, setConfirmDel] = useState(false);
+  // Read by the Escape handler, which is set up before the mutations.
+  const busyRef = useRef(false);
 
   // Close on Escape — small but expected, and the alternative
   // (clicking outside the panel) doesn't work well on mobile.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      // Not while a save or delete is in flight (same reason the
+      // Cancel button is disabled then).
+      if (e.key === "Escape" && !busyRef.current) onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -235,6 +239,9 @@ export function EditWorkoutModal({
   });
 
   const busy = save.isPending || del.isPending;
+  useEffect(() => {
+    busyRef.current = busy;
+  }, [busy]);
   const mutationError = [
     (save.error as Error | null)?.message,
     (del.error as Error | null)?.message,
@@ -246,11 +253,8 @@ export function EditWorkoutModal({
     <div
       role="dialog"
       aria-modal="true"
+      // No close on a backdrop click: see FormSheet in ui/form-rows.
       className={SHEET_BACKDROP}
-      onClick={(e) => {
-        // Click on backdrop (not the panel) closes the modal.
-        if (e.target === e.currentTarget) onClose();
-      }}
     >
       <div className={SHEET_PANEL}>
         <div className={SHEET_BAR_STRIP}>

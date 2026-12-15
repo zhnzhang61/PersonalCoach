@@ -38,13 +38,17 @@ export const SHEET_BODY =
   "min-h-0 flex-1 overflow-y-auto px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4 sm:px-6";
 
 // A sheet whose content brings its own SheetBar as the first child
-// (ManualActivityForm, EditRunForm). Closes on a backdrop click.
+// (ManualActivityForm, EditRunForm).
+//
+// A form sheet closes only through its Cancel button, never by a click
+// on the backdrop: a stray click would throw away a draft, and closing
+// while a save is in flight lets that save's completion close whatever
+// sheet is open next. (Read-only sheets may still close on the
+// backdrop; nothing is lost there.)
 export function FormSheet({
-  onClose,
   label,
   children,
 }: {
-  onClose: () => void;
   label: string;
   children: React.ReactNode;
 }) {
@@ -54,9 +58,6 @@ export function FormSheet({
       aria-modal="true"
       aria-label={label}
       className={SHEET_BACKDROP}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
     >
       <div className={SHEET_PANEL}>
         <div

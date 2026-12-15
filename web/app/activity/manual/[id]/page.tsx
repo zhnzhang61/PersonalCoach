@@ -145,7 +145,7 @@ export default function ManualActivityDetailPage({
       </div>
 
       {editing && (
-        <FormSheet label="Edit activity" onClose={() => setEditing(false)}>
+        <FormSheet label="Edit activity">
           <ManualActivityForm
     title="Edit activity"
     saveLabel="Save"
