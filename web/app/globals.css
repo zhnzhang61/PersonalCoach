@@ -162,6 +162,15 @@
  *   text-caption   13  meta: sources, timestamps, hints
  *   text-label     12  small caps labels (the floor; chart ticks may be 11)
  *
+ * Composition rule — this matters more than the scale itself:
+ *   inside one card use TWO sizes at most. `text-body` (semibold) for
+ *   the line that states the fact, `text-callout` for what supports
+ *   it, buttons included. Separate the two by weight and colour, not
+ *   by a third size. The section name goes above the card as
+ *   `text-heading`; housekeeping goes below it as `text-caption`.
+ *   The one exception is a hero number: `text-display` plus one
+ *   supporting size.
+ *
  * Each token carries its own line-height (and weight/tracking for
  * headings), so `text-title` alone is a complete heading style.
  * `lib/utils.ts` teaches tailwind-merge that these are font sizes;
@@ -224,10 +233,12 @@
 .type-v2 h1.font-heading {
   font-weight: 700;
 }
+/* The small-caps line above a page title: caption size, so a page's
+ * content uses 34 / 20 / 17 / 15 / 13 and nothing else. */
 .type-v2 .eyebrow {
-  font-size: var(--text-label);
-  line-height: var(--text-label--line-height);
-  letter-spacing: var(--text-label--letter-spacing);
+  font-size: var(--text-caption);
+  line-height: var(--text-caption--line-height);
+  letter-spacing: 0.06em;
 }
 .type-v2 .font-rounded {
   font-family: var(--font-ui-rounded);

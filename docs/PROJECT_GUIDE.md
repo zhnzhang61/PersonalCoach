@@ -294,6 +294,16 @@ because the app is read mostly on a phone.
 | `text-caption` | 13px | meta: sources, timestamps, hints |
 | `text-label` | 12px | small-caps labels; the floor (chart ticks may be 11px) |
 
+- **Composition rule: one card, two sizes at most.** `text-body`
+  semibold states the fact, `text-callout` supports it (buttons
+  included); tell them apart by weight and colour, not a third size.
+  The section name sits above the card as `text-heading`, housekeeping
+  below it as `text-caption`. Only a hero number (`text-display` plus
+  one supporting size) breaks this. A whole page should need five
+  sizes: 34 / 20 / 17 / 15 / 13.
+- A list of like things is one card with divided rows, not one card per
+  item; a row opens its editor on tap and destructive actions live
+  inside the editor.
 - Each class carries its own line-height (headings also weight and
   tracking). Do not pair them with `leading-*`.
 - Font: `--font-ui` is the system UI font. On Apple devices that is San

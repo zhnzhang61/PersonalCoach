@@ -1,7 +1,7 @@
 "use client";
 
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { formatDistanceToNow, parseISO } from "date-fns";
+import { formatDistanceToNowStrict, parseISO } from "date-fns";
 import { ClipboardPaste, ExternalLink, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -44,33 +44,47 @@ export function SyncSection() {
   const syncInFlight = useIsMutating({ mutationKey: GARMIN_SYNC_MUTATION_KEY }) > 0;
 
   const lastSyncRel = status.data?.last_sync
-    ? formatDistanceToNow(parseISO(status.data.last_sync), { addSuffix: true })
+    ? formatDistanceToNowStrict(parseISO(status.data.last_sync), { addSuffix: true })
     : null;
 
   const showRefreshFlow =
     status.data?.outcome === "token_expired" ||
     sync.data?.reason === "token_expired";
 
+  // Layout rule for every Setup card (type system v2): inside a card
+  // there are two text sizes only — 17px for the line that answers
+  // "what is the state" and 15px for everything supporting it. The
+  // section name sits above the card as a heading and housekeeping
+  // (source, the legacy escape hatch) below it as a 13px footnote.
   return (
-    <div className="space-y-4">
+    <section className="space-y-3">
+      <h2 className="font-heading text-heading">Garmin sync</h2>
       <Card>
-        <CardContent className="space-y-4 p-5 sm:p-6">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <div className="eyebrow">Garmin sync</div>
-              <div className="font-heading mt-1 text-title">
+        <CardContent className="space-y-3 p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-body font-semibold">
                 {status.isLoading ? (
-                  <Skeleton className="h-7 w-40" />
+                  <Skeleton className="h-6 w-40" />
                 ) : lastSyncRel ? (
                   `Updated ${lastSyncRel}`
                 ) : (
                   "No data yet"
                 )}
               </div>
+              {status.data?.outcome === "ok" && (
+                <p className="text-callout text-emerald-700 dark:text-emerald-400">
+                  Last attempt succeeded
+                </p>
+              )}
+              {status.data?.outcome === "error" && (
+                <p className="text-callout text-rose-700 dark:text-rose-400">
+                  Last attempt failed (not a token issue)
+                </p>
+              )}
             </div>
             <Button
               type="button"
-              size="lg"
               onClick={() => sync.mutate("auto")}
               disabled={syncInFlight}
               className="shrink-0"
@@ -79,43 +93,8 @@ export function SyncSection() {
                 className={cn("size-4", syncInFlight && "animate-spin")}
                 aria-hidden
               />
-              {syncInFlight ? "Syncing…" : "Sync now"}
+              {syncInFlight ? "Syncing…" : "Sync"}
             </Button>
-          </div>
-
-          {/* Outcome sits under the header row, full width: next to the
-              button it had half the card and wrapped onto two lines. */}
-          {status.data?.outcome === "ok" && (
-            <p className="-mt-2 text-callout text-emerald-700 dark:text-emerald-400">
-              Last attempt succeeded.
-            </p>
-          )}
-          {status.data?.outcome === "error" && (
-            <p className="-mt-2 text-callout text-rose-700 dark:text-rose-400">
-              Last attempt failed (not a token issue).
-            </p>
-          )}
-
-          <div className="flex flex-wrap items-center justify-between gap-2 text-caption text-muted-foreground">
-            <span>
-              Source:{" "}
-              {officialIsDefault
-                ? "Garmin official API (key)"
-                : "Garmin Connect login (legacy)"}
-              {status.data?.source && status.data.source !== status.data.default_source
-                ? ` · last run used ${status.data.source}`
-                : ""}
-            </span>
-            {officialIsDefault && (
-              <button
-                type="button"
-                className="underline underline-offset-2 disabled:opacity-50"
-                onClick={() => sync.mutate("legacy")}
-                disabled={syncInFlight}
-              >
-                Run legacy sync instead
-              </button>
-            )}
           </div>
 
           {sync.data?.ok && (
@@ -148,8 +127,31 @@ export function SyncSection() {
         </CardContent>
       </Card>
 
+      <p className="px-1 text-caption text-muted-foreground">
+        Source:{" "}
+        {officialIsDefault
+          ? "Garmin official API"
+          : "Garmin Connect login (legacy)"}
+        {status.data?.source && status.data.source !== status.data.default_source
+          ? ` · last run used ${status.data.source}`
+          : ""}
+        {officialIsDefault && (
+          <>
+            {" · "}
+            <button
+              type="button"
+              className="underline underline-offset-2 disabled:opacity-50"
+              onClick={() => sync.mutate("legacy")}
+              disabled={syncInFlight}
+            >
+              Use legacy sync
+            </button>
+          </>
+        )}
+      </p>
+
       {showRefreshFlow && <RefreshTokenCard />}
-    </div>
+    </section>
   );
 }
 
@@ -247,20 +249,17 @@ function RefreshTokenCard() {
     <Card className="border-warm-accent/40 bg-warm-bg/40">
       <CardContent className="space-y-4 p-5 sm:p-6">
         <div>
-          <div className="eyebrow">Token expired</div>
-          <h3 className="font-heading mt-1 text-heading">
-            Refresh Garmin login
-          </h3>
-          <p className="mt-2 text-callout text-muted-foreground">
+          <h3 className="text-body font-semibold">Garmin login expired</h3>
+          <p className="mt-1 text-callout text-muted-foreground">
             Garmin tokens expire every day or two. Tap below, sign in to
             Garmin, then copy the ticket from the redirect URL and paste it
             back here.
           </p>
         </div>
 
-        <ol className="space-y-4 text-body">
+        <ol className="space-y-4 text-callout">
           <li className="flex items-start gap-3">
-            <span className="font-heading text-body font-semibold text-foreground">
+            <span className="font-semibold text-foreground">
               1.
             </span>
             <div className="flex-1 space-y-2">
@@ -291,21 +290,21 @@ function RefreshTokenCard() {
             </div>
           </li>
           <li className="flex items-start gap-3">
-            <span className="font-heading text-body font-semibold text-foreground">
+            <span className="font-semibold text-foreground">
               2.
             </span>
             <p className="flex-1">
               Sign in. The page will redirect to a &ldquo;Site can&rsquo;t be
               reached&rdquo; error — that&rsquo;s expected. Copy the entire
               URL from the address bar (or just the{" "}
-              <code className="rounded bg-muted px-1 py-0.5 font-mono text-caption">
+              <code className="rounded bg-muted px-1 py-0.5 font-mono">
                 ST-...-sso
               </code>{" "}
               portion).
             </p>
           </li>
           <li className="flex items-start gap-3">
-            <span className="font-heading text-body font-semibold text-foreground">
+            <span className="font-semibold text-foreground">
               3.
             </span>
             <div className="flex-1 space-y-2">
@@ -330,7 +329,7 @@ function RefreshTokenCard() {
                       {pasteError}
                     </p>
                   )}
-                  <p className="pt-1 text-caption text-muted-foreground">
+                  <p className="pt-1 text-muted-foreground">
                     Or paste it manually:
                   </p>
                 </>

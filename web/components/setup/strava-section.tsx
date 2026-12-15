@@ -39,20 +39,19 @@ export function StravaSection() {
             : "Connected (read-only)";
 
   return (
-    <Card>
-      <CardContent className="space-y-3 p-5 sm:p-6">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <div className="eyebrow">Strava</div>
-            <div className="font-heading mt-1 text-title">
-              {status.isLoading ? <Skeleton className="h-7 w-40" /> : headline}
-            </div>
+    <section className="space-y-3">
+      <h2 className="font-heading text-heading">Strava</h2>
+      <Card>
+      <CardContent className="space-y-2 p-4 sm:p-5">
+        <div className="flex items-center justify-between gap-3">
+          <div className="text-body font-semibold">
+            {status.isLoading ? <Skeleton className="h-6 w-40" /> : headline}
           </div>
           {s?.configured && !s.connected && (
             <a
               href="/oauth/strava/start"
               data-slot="button"
-              className={cn(buttonVariants({ size: "lg" }), "shrink-0 gap-1.5")}
+              className={cn(buttonVariants(), "shrink-0 gap-1.5")}
             >
               <ExternalLink className="size-4" aria-hidden />
               Connect
@@ -107,6 +106,7 @@ export function StravaSection() {
           </p>
         )}
       </CardContent>
-    </Card>
+      </Card>
+    </section>
   );
 }
