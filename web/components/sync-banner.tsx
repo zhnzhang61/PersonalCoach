@@ -26,12 +26,12 @@ export function SyncBanner() {
       href="/setup"
       className="block bg-rose-600/95 text-white shadow-sm transition-colors hover:bg-rose-700"
     >
-      <div className="mx-auto flex max-w-4xl items-center gap-3 px-5 py-3 text-sm font-medium sm:px-8">
+      <div className="mx-auto flex max-w-4xl items-center gap-3 px-5 py-3 text-callout font-medium sm:px-8">
         <AlertCircle className="size-4 shrink-0" aria-hidden />
         <span className="flex-1">
           Garmin token expired — tap to refresh
         </span>
-        <span className="shrink-0 text-xs font-semibold uppercase tracking-wider opacity-90">
+        <span className="shrink-0 text-callout font-semibold">
           Setup →
         </span>
       </div>

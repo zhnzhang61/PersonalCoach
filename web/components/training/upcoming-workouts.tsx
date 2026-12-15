@@ -2,8 +2,9 @@
 
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Sparkles } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ChevronRight, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Section, Surface, SurfaceMessage } from "@/components/ui/section";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiGet } from "@/lib/api";
 import type {
@@ -12,6 +13,8 @@ import type {
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { EditWorkoutModal } from "./edit-workout-modal";
+import { workoutFacts } from "./workout-format";
+import { WorkoutSheet } from "./workout-sheet";
 
 // Upcoming planned workouts card (PR P4b — replaces the v0
 // `PlaceholderCard "AI training plans"`).
@@ -59,7 +62,12 @@ export function UpcomingWorkouts() {
   // null when the modal is closed. Single state slot keeps the modal
   // mount/unmount logic simple and means we can't accidentally have
   // both "editing X" and "creating new" open at the same time.
-  const [editing, setEditing] = useState<PlannedWorkout | "new" | null>(null);
+  const [open, setOpen] = useState<
+    | { kind: "view"; workout: PlannedWorkout }
+    | { kind: "edit"; workout: PlannedWorkout }
+    | { kind: "new" }
+    | null
+  >(null);
   const qc = useQueryClient();
 
   const sorted = useMemo(() => {
@@ -69,83 +77,77 @@ export function UpcomingWorkouts() {
     return [...items].sort((a, b) => a.date.localeCompare(b.date));
   }, [query.data]);
 
+  // What is open: a session being read, one being edited, a new one,
+  // or nothing. Reading comes first — the row is where the session is
+  // looked up at the gym or track, and a form (keyboard up, text
+  // editable by accident) is the wrong thing to read from.
   return (
     <>
-      <Card>
-        <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0">
-          <div>
-            <div className="flex items-center gap-2">
-              <Sparkles className="size-4 text-warm-accent" />
-              <CardTitle className="text-base">AI training plans</CardTitle>
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Next 14 days — tap a row to edit or delete.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setEditing("new")}
-            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-background px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted/40"
-          >
-            <Plus className="size-3" />
+      <Section
+        title="Next 14 days"
+        action={
+          <Button variant="outline" onClick={() => setOpen({ kind: "new" })}>
+            <Plus className="size-4" />
             Add
-          </button>
-        </CardHeader>
-        <CardContent>
+          </Button>
+        }
+      >
+        <Surface>
           {query.isLoading && !query.data ? (
-            <Skeleton className="h-24 w-full" />
+            <Skeleton className="m-4 h-24" />
           ) : query.isError ? (
-            // Distinguish a real fetch failure from the legit empty
-            // state. Without this, a 500 / network blip would show
-            // the "ask the coach to draft one" prompt — user adds
-            // duplicate workouts thinking their existing plan was
-            // wiped. (Codex P3 lesson from #80.)
-            <p className="py-4 text-center text-sm text-rose-600 dark:text-rose-400">
-              Couldn&rsquo;t load your plan —{" "}
+            <SurfaceMessage tone="error">
+              Couldn&rsquo;t load your plan:{" "}
               {(query.error as Error | null)?.message ?? "please retry."}
-            </p>
+            </SurfaceMessage>
           ) : sorted.length === 0 ? (
-            <p className="py-4 text-center text-sm text-muted-foreground">
-              No planned workouts in the next 2 weeks. Ask the coach to
-              draft one, or tap <span className="font-medium">Add</span> to
-              schedule manually.
-            </p>
+            <SurfaceMessage>
+              No planned workouts in the next 2 weeks. Ask the coach to draft
+              one, or tap Add to schedule one yourself.
+            </SurfaceMessage>
           ) : (
-            <ul className="space-y-2">
+            <ul className="divide-y divide-border">
               {sorted.map((w) => (
                 <li key={w.id}>
                   <WorkoutRow
                     workout={w}
                     today={today}
-                    onClick={() => setEditing(w)}
+                    onClick={() => setOpen({ kind: "view", workout: w })}
                   />
                 </li>
               ))}
             </ul>
           )}
-        </CardContent>
-      </Card>
+        </Surface>
+      </Section>
 
-      {editing !== null && (
+      {open?.kind === "view" && (
+        <WorkoutSheet
+          workout={open.workout}
+          isToday={open.workout.date === today}
+          onClose={() => setOpen(null)}
+          onEdit={() => setOpen({ kind: "edit", workout: open.workout })}
+        />
+      )}
+      {(open?.kind === "edit" || open?.kind === "new") && (
         <EditWorkoutModal
-          mode={editing === "new" ? "create" : "edit"}
-          initial={editing === "new" ? null : editing}
+          mode={open.kind === "new" ? "create" : "edit"}
+          initial={open.kind === "new" ? null : open.workout}
           defaultDate={today}
-          // Pass the same window the card queries so a saved/edited
-          // workout can't land outside the visible range and silently
-          // disappear from the list. Long-range plans (race-day prep
-          // 5 weeks out) should go through the agent chat flow
-          // instead; this manual UI is intentionally scoped to the
-          // next 2 weeks.
           minDate={today}
           maxDate={end}
-          onClose={() => setEditing(null)}
+          onClose={() =>
+            // Cancelling an edit goes back to the session it came from.
+            setOpen(
+              open.kind === "edit"
+                ? { kind: "view", workout: open.workout }
+                : null,
+            )
+          }
           onSaved={() => {
             qc.invalidateQueries({ queryKey: ["planned-workouts"] });
-            // Also bust the calendar events cache — the new/edited
-            // workout shows up there too once Google Cal syncs.
             qc.invalidateQueries({ queryKey: ["calendar", "events"] });
-            setEditing(null);
+            setOpen(null);
           }}
         />
       )}
@@ -161,65 +163,56 @@ interface WorkoutRowProps {
 
 function WorkoutRow({ workout, today, onClick }: WorkoutRowProps) {
   const isToday = workout.date === today;
-  const isPast = workout.date < today;
-
-  // Compact metadata chips — only render what was actually set on
-  // the plan. A plan with just `{date, type}` shows no chips, which
-  // is fine: the row still reads "Easy · Mon May 27".
-  const chips: string[] = [];
-  if (workout.distance_mi != null) chips.push(`${workout.distance_mi} mi`);
-  if (workout.duration_min != null) chips.push(`${workout.duration_min} min`);
-  if (workout.target_pace_min_mi != null)
-    chips.push(`@ ${formatPace(workout.target_pace_min_mi)}`);
-  if (workout.target_hr != null) chips.push(`HR ${workout.target_hr}`);
-
   return (
     <button
       type="button"
       onClick={onClick}
       className={cn(
-        "flex w-full items-start gap-3 rounded-md border border-border bg-background p-3 text-left transition-colors hover:bg-muted/30",
-        isPast && "opacity-60",
+        "flex w-full items-center gap-3 p-4 text-left transition-colors hover:bg-muted/30",
+        isToday && "bg-warm-accent-soft/40 hover:bg-warm-accent-soft/60",
       )}
     >
-      <div className="flex w-14 shrink-0 flex-col items-center rounded bg-muted/40 py-1.5">
-        <div className="text-[10px] uppercase tracking-wide text-muted-foreground">
-          {formatDayLabel(workout.date)}
+      <div className="w-11 shrink-0 text-center">
+        <div
+          className={cn(
+            "text-callout",
+            isToday ? "font-semibold text-warm-accent" : "text-muted-foreground",
+          )}
+        >
+          {isToday ? "Today" : formatDayLabel(workout.date)}
         </div>
-        <div className="text-base font-semibold leading-tight">
+        <div className="font-rounded text-body font-semibold tabular-nums">
           {formatDayNumber(workout.date)}
         </div>
       </div>
-      <div className="min-w-0 flex-1 space-y-1">
-        <div className="flex flex-wrap items-baseline gap-x-2">
-          <span className="text-sm font-medium capitalize">{workout.type}</span>
-          {isToday && (
-            <span className="rounded-full bg-warm-accent/20 px-1.5 py-0.5 text-[10px] font-medium text-warm-accent">
-              today
+      <div className="min-w-0 flex-1">
+        <p className="text-body font-semibold">
+          <span className="capitalize">{workout.type}</span>
+          {workoutFacts(workout).length > 0 && (
+            <span className="font-normal text-muted-foreground">
+              {" · "}
+              {workoutFacts(workout).join(" · ")}
             </span>
           )}
-        </div>
-        {chips.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 text-[11px] text-muted-foreground">
-            {chips.map((c) => (
-              <span key={c}>{c}</span>
-            ))}
-          </div>
-        )}
+        </p>
         {workout.notes && (
-          <p className="line-clamp-3 whitespace-pre-line text-xs text-muted-foreground">
-            {workout.notes}
+          <p className="line-clamp-2 text-callout text-muted-foreground">
+            {firstLine(workout.notes)}
           </p>
         )}
       </div>
+      <ChevronRight
+        className="size-5 shrink-0 text-muted-foreground"
+        aria-hidden
+      />
     </button>
   );
 }
 
-function formatPace(minPerMi: number): string {
-  const m = Math.floor(minPerMi);
-  const s = Math.round((minPerMi - m) * 60);
-  return `${m}:${String(s).padStart(2, "0")}/mi`;
+// Notes are written as a title line followed by the steps; the list
+// shows the title line only.
+function firstLine(notes: string): string {
+  return notes.split("\n").find((l) => l.trim() !== "") ?? "";
 }
 
 function formatDayLabel(iso: string): string {

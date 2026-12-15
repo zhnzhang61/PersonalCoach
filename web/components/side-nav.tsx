@@ -18,7 +18,7 @@ export function SideNav() {
       className="fixed inset-y-0 left-0 z-40 hidden w-[var(--side-nav-w)] flex-col border-r border-border bg-background lg:flex"
     >
       <div className="px-6 pt-8 pb-6">
-        <div className="font-heading text-xl font-semibold tracking-tight">
+        <div className="text-heading">
           PersonalCoach
         </div>
       </div>
@@ -32,7 +32,7 @@ export function SideNav() {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                  "flex items-center gap-3 rounded-lg px-3 py-2.5 text-callout font-medium transition-colors",
                   active
                     ? "bg-muted text-foreground"
                     : "text-muted-foreground hover:bg-muted/50 hover:text-foreground",
