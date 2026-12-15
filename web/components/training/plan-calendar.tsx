@@ -116,9 +116,18 @@ export function PlanCalendar() {
     return items
       .filter((e) => e.source !== "google_error")
       .filter((e) => {
-        const s = e.start.slice(0, 10);
-        const en = e.end ? e.end.slice(0, 10) : s;
-        if (e.all_day) return s <= selectedDay && selectedDay < (en > s ? en : nextDay(s));
+        if (e.all_day) {
+          // Date-only strings: no time zone involved.
+          const s = e.start.slice(0, 10);
+          const en = e.end ? e.end.slice(0, 10) : s;
+          return s <= selectedDay && selectedDay < (en > s ? en : nextDay(s));
+        }
+        // A timed event carries its own UTC offset (a flight booked in
+        // another zone). The grid places it on the browser-local day,
+        // so the list must use that same day, not the date written in
+        // the string.
+        const s = localDay(e.start);
+        const en = e.end ? localDay(e.end) : s;
         return s <= selectedDay && selectedDay <= en;
       })
       .sort((a, b) =>
@@ -211,8 +220,7 @@ export function PlanCalendar() {
             }}
             dateClick={(arg) => setSelectedDay(arg.dateStr.slice(0, 10))}
             eventClick={(arg) => {
-              const start = arg.event.startStr.slice(0, 10);
-              if (start) setSelectedDay(start);
+              if (arg.event.start) setSelectedDay(isoDay(arg.event.start));
             }}
             dayCellClassNames={(arg) =>
               isoDay(arg.date) === selectedDay ? ["is-picked"] : []
@@ -312,6 +320,13 @@ const SOURCE_LABEL: Record<CalendarEventSource, string> = {
 
 function isoDay(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+// Browser-local calendar day of an ISO datetime; falls back to the
+// date written in the string if it does not parse.
+function localDay(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso.slice(0, 10) : isoDay(d);
 }
 
 function nextDay(iso: string): string {
