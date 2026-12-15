@@ -104,7 +104,7 @@ class MapErrorBoundary extends Component<
   render() {
     if (this.state.failed) {
       return (
-        <div className="flex h-32 items-center justify-center rounded-md border border-border bg-muted/30 text-xs text-muted-foreground">
+        <div className="flex h-32 items-center justify-center rounded-xl bg-muted/40 text-callout text-muted-foreground">
           Map failed to render — reload to retry.
         </div>
       );
@@ -217,7 +217,7 @@ function RunMapInner({
 
   if (!MAPBOX_TOKEN) {
     return (
-      <div className="flex h-32 items-center justify-center rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-300">
+      <div className="flex h-32 items-center justify-center rounded-xl bg-amber-500/10 p-3 text-callout text-amber-700 dark:text-amber-300">
         NEXT_PUBLIC_MAPBOX_TOKEN missing — add it to the project .env.
       </div>
     );
@@ -228,7 +228,7 @@ function RunMapInner({
   }
   if (isError || !data || !routeGeoJson) {
     return (
-      <div className="flex h-32 items-center justify-center rounded-md border border-border bg-muted/30 text-xs text-muted-foreground">
+      <div className="flex h-32 items-center justify-center rounded-xl bg-muted/40 text-callout text-muted-foreground">
         No GPS route for this run.
       </div>
     );
@@ -348,7 +348,7 @@ function RunMapInner({
             type="button"
             onClick={() => setStyleId(s.id)}
             className={
-              "rounded px-2 py-1 text-[11px] font-medium transition-colors " +
+              "rounded-md px-2.5 py-1.5 text-caption font-medium transition-colors " +
               (s.id === styleId
                 ? "bg-foreground text-background"
                 : "text-muted-foreground hover:text-foreground")
@@ -363,7 +363,7 @@ function RunMapInner({
       {gradient && data.pace_scale && (
         <div
           // Bottom-right: the bottom-left corner belongs to the Mapbox logo.
-          className="pointer-events-none absolute flex items-center gap-1.5 rounded-md bg-background/90 px-2 py-1 text-[11px] tabular-nums text-muted-foreground shadow-sm backdrop-blur"
+          className="pointer-events-none absolute flex items-center gap-1.5 rounded-md bg-background/90 px-2 py-1 text-caption tabular-nums text-muted-foreground shadow-sm backdrop-blur"
           style={{
             bottom: fullscreen
               ? "calc(env(safe-area-inset-bottom) + 0.5rem)"

@@ -139,7 +139,7 @@ export function MonthlyChart() {
         />
         {isLoading ? (
           <Skeleton className="h-64 w-full" />
-        ) : isError ? (
+        ) : isError && months.length === 0 ? (
           <p className="text-callout text-rose-700 dark:text-rose-400">
             Could not load history: {(error as Error).message}
           </p>

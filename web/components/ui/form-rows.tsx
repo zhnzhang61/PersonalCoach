@@ -24,6 +24,52 @@ export const FORM_FIELD =
 export const NATIVE_OVERLAY =
   "absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0";
 
+// A sheet: full screen on a phone, a centred dialog from `sm` up. Put
+// `type-v2` on the panel (it renders outside the page's root).
+export const SHEET_BACKDROP =
+  "fixed inset-0 z-50 flex items-stretch justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-6";
+export const SHEET_PANEL =
+  "type-v2 flex h-dvh w-full flex-col bg-card shadow-xl sm:h-auto sm:max-h-[90vh] sm:max-w-2xl sm:rounded-xl";
+// Padding for a sheet's title-bar strip and its scrolling body; they
+// keep the content clear of the status bar and the home indicator.
+export const SHEET_BAR_STRIP =
+  "shrink-0 border-b border-border px-5 pb-1 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-6 sm:pt-2";
+export const SHEET_BODY =
+  "min-h-0 flex-1 overflow-y-auto px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4 sm:px-6";
+
+// A sheet whose content brings its own SheetBar as the first child
+// (ManualActivityForm, EditRunForm).
+//
+// A form sheet closes only through its Cancel button, never by a click
+// on the backdrop: a stray click would throw away a draft, and closing
+// while a save is in flight lets that save's completion close whatever
+// sheet is open next. (Read-only sheets may still close on the
+// backdrop; nothing is lost there.)
+export function FormSheet({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={label}
+      className={SHEET_BACKDROP}
+    >
+      <div className={SHEET_PANEL}>
+        <div
+          className={`${SHEET_BODY} pt-[max(0.5rem,env(safe-area-inset-top))] sm:pt-2`}
+        >
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function FormGroup({
   children,
   className,
@@ -127,22 +173,70 @@ export function DateRow({
   );
 }
 
+// Optional time of day ("7:30 PM"); empty means not set.
+export function TimeRow({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  let shown = "Not set";
+  if (/^\d{2}:\d{2}/.test(value)) {
+    const [h, m] = value.split(":").map(Number);
+    const d = new Date(2000, 0, 1, h, m);
+    shown = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  }
+  return (
+    <label className={FORM_ROW}>
+      <span className="shrink-0 text-body">{label}</span>
+      <span
+        className={
+          value ? "text-body tabular-nums" : "text-body text-muted-foreground"
+        }
+      >
+        {shown}
+      </span>
+      <input
+        type="time"
+        aria-label={label}
+        className={NATIVE_OVERLAY}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onClick={(e) => {
+          try {
+            e.currentTarget.showPicker?.();
+          } catch {
+            /* the control still works by keyboard */
+          }
+        }}
+      />
+    </label>
+  );
+}
+
 export function ChoiceRow<T extends string>({
   label,
   value,
   onChange,
   options,
+  labels,
 }: {
   label: string;
   value: T;
   onChange: (v: T) => void;
   options: readonly T[];
+  // Display names, when the stored values are not presentable
+  // ("life_stress"). Missing entries fall back to the value itself.
+  labels?: Partial<Record<T, string>>;
 }) {
   return (
     <label className={FORM_ROW}>
       <span className="shrink-0 text-body">{label}</span>
       <span className="flex items-center gap-1.5 text-body capitalize">
-        {value}
+        {labels?.[value] ?? value}
         <ChevronsUpDown className="size-4 text-muted-foreground" aria-hidden />
       </span>
       <select
@@ -153,7 +247,7 @@ export function ChoiceRow<T extends string>({
       >
         {options.map((o) => (
           <option key={o} value={o}>
-            {o}
+            {labels?.[o] ?? o}
           </option>
         ))}
       </select>

@@ -5,10 +5,13 @@ import { format, parseISO } from "date-fns";
 import {
   BAR_ACTION,
   BAR_ACTION_PRIMARY,
+  SHEET_BACKDROP,
+  SHEET_BAR_STRIP,
+  SHEET_BODY,
+  SHEET_PANEL,
   SheetBar,
 } from "@/components/ui/form-rows";
 import type { PlannedWorkout } from "@/lib/types";
-import { SHEET_BACKDROP, SHEET_PANEL } from "./edit-workout-modal";
 import { workoutFacts } from "./workout-format";
 
 // Read view of one planned session: full screen on a phone, the whole
@@ -50,8 +53,8 @@ export function WorkoutSheet({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className={`type-v2 ${SHEET_PANEL}`}>
-        <div className="shrink-0 border-b border-border px-5 pb-1 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-6 sm:pt-2">
+      <div className={SHEET_PANEL}>
+        <div className={SHEET_BAR_STRIP}>
           <SheetBar
             title={isToday ? `Today · ${dateLabel}` : dateLabel}
             left={
@@ -71,7 +74,7 @@ export function WorkoutSheet({
           />
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-5 sm:px-6">
+        <div className={SHEET_BODY}>
           <h3 className="font-heading text-heading capitalize">
             {workout.type}
           </h3>

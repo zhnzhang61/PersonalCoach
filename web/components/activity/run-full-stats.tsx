@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
+import { Surface, SurfaceMessage } from "@/components/ui/section";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   EFFORT_COLORS,
@@ -31,18 +33,20 @@ export function RunFullStats({ activityId }: { activityId: number }) {
 
   if (q.isLoading) {
     return (
-      <div className="space-y-2">
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-40 w-full" />
+      <div className="space-y-3">
+        <Skeleton className="h-12 w-full rounded-2xl" />
+        <Skeleton className="h-40 w-full rounded-2xl" />
       </div>
     );
   }
   if (q.isError || !q.data) {
     return (
-      <p className="rounded-md border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-700 dark:text-rose-300">
-        Could not load the full stats
-        {q.error ? `: ${(q.error as Error).message}` : "."}
-      </p>
+      <Surface>
+        <SurfaceMessage tone="error">
+          Could not load the full stats
+          {q.error ? `: ${(q.error as Error).message}` : "."}
+        </SurfaceMessage>
+      </Surface>
     );
   }
   const d = q.data;
@@ -50,36 +54,39 @@ export function RunFullStats({ activityId }: { activityId: number }) {
   return (
     <div className="space-y-4">
       {d.laps.length > 0 && (
-        <Section title="Laps" count={`${d.laps.length}`}>
+        <Fold title="Laps" count={`${d.laps.length}`}>
           {d.lap_caveat && (
-            <p className="mb-3 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+            <p className="mb-3 rounded-xl bg-amber-500/10 px-3 py-2 text-callout text-amber-700 dark:text-amber-300">
               {d.lap_caveat}
             </p>
           )}
           <LapTable laps={d.laps} estimated={d.lap_caveat != null} />
-        </Section>
+        </Fold>
       )}
       {d.groups.length > 0 && (
-        <Section title="All stats">
+        <Fold title="All stats">
           <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">
             {d.groups.map((g) => (
               <div key={g.key}>
-                <div className="eyebrow mb-1.5 text-xs">{g.title}</div>
+                <div className="mb-1 text-callout font-semibold">{g.title}</div>
                 <dl className="divide-y divide-border/60">
                   {g.items.map((i) => (
                     <div
                       key={i.key}
-                      className="flex items-baseline justify-between gap-3 py-1.5"
+                      className="flex items-baseline justify-between gap-3 py-2"
                     >
-                      <dt className="text-sm text-muted-foreground">
+                      <dt className="min-w-0 text-callout text-muted-foreground">
                         {i.label}
                         {i.note && (
-                          <span className="block text-xs text-muted-foreground/70">
+                          <span className="block text-caption text-muted-foreground/80">
                             {i.note}
                           </span>
                         )}
                       </dt>
-                      <dd className="shrink-0 text-right text-sm font-medium tabular-nums">
+                      {/* Values are usually short numbers, but a few are phrases
+                          ("4.0 · Highly improving aerobic endurance"):
+                          let those wrap instead of running off the card. */}
+                      <dd className="max-w-[62%] text-right text-callout font-medium tabular-nums">
                         {i.display}
                       </dd>
                     </div>
@@ -88,10 +95,10 @@ export function RunFullStats({ activityId }: { activityId: number }) {
               </div>
             ))}
           </div>
-        </Section>
+        </Fold>
       )}
       {(d.hr_zones.length > 0 || d.power_zones.length > 0) && (
-        <Section title="Time in zones">
+        <Fold title="Time in zones">
           <div className="grid gap-6 sm:grid-cols-2">
             {d.hr_zones.length > 0 && (
               <ZoneBars title="Heart rate" zones={d.hr_zones} />
@@ -100,32 +107,34 @@ export function RunFullStats({ activityId }: { activityId: number }) {
               <ZoneBars title="Power" zones={d.power_zones} />
             )}
           </div>
-        </Section>
+        </Fold>
       )}
       {d.best_efforts.length > 0 && (
-        <Section title="Best efforts in this run">
+        <Fold title="Best efforts in this run">
           <div className="flex flex-wrap gap-x-8 gap-y-3">
             {d.best_efforts.map((b) => (
               <div key={b.key}>
-                <div className="text-xs text-muted-foreground">{b.label}</div>
-                <div className="text-base font-semibold tabular-nums">
+                <div className="text-caption text-muted-foreground">{b.label}</div>
+                <div className="font-rounded text-body font-semibold tabular-nums">
                   {b.display}
                 </div>
                 {b.pace && (
-                  <div className="text-xs text-muted-foreground tabular-nums">
+                  <div className="text-caption tabular-nums text-muted-foreground">
                     {b.pace} /mi
                   </div>
                 )}
               </div>
             ))}
           </div>
-        </Section>
+        </Fold>
       )}
     </div>
   );
 }
 
-function Section({
+// A titled block that folds. The title is the 17px semibold line; what
+// is inside uses 15px with 13px for column names and footnotes.
+function Fold({
   title,
   count,
   children,
@@ -136,21 +145,31 @@ function Section({
 }) {
   const [open, setOpen] = useState(true);
   return (
-    <div className="rounded-md border border-border">
+    <Surface>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between px-4 py-3 text-sm text-muted-foreground hover:text-foreground"
+        className="flex min-h-12 w-full items-center justify-between gap-3 px-4 text-left"
         aria-expanded={open}
       >
-        <span>
+        <span className="text-body font-semibold">
           {title}
-          {count && <span className="ml-1.5 text-xs">· {count}</span>}
+          {count && (
+            <span className="ml-1.5 font-normal text-muted-foreground">
+              {count}
+            </span>
+          )}
         </span>
-        <span aria-hidden>{open ? "▾" : "▸"}</span>
+        <ChevronDown
+          className={cn(
+            "size-5 shrink-0 text-muted-foreground transition-transform",
+            open && "rotate-180",
+          )}
+          aria-hidden
+        />
       </button>
       {open && <div className="border-t border-border p-4">{children}</div>}
-    </div>
+    </Surface>
   );
 }
 
@@ -200,13 +219,13 @@ function LapTable({
   const labelled = laps.some((l) => l.category);
   return (
     <div className="-mx-4 overflow-x-auto px-4">
-      <table className="w-full border-collapse text-sm tabular-nums">
+      <table className="w-full border-collapse text-callout tabular-nums">
         <thead>
-          <tr className="text-xs text-muted-foreground">
-            <th className="sticky left-0 z-10 bg-background py-1.5 pr-3 text-left font-normal">
+          <tr className="text-caption text-muted-foreground">
+            <th className="sticky left-0 z-10 bg-card py-2 pr-3 text-left font-normal">
               Lap
             </th>
-            {labelled && <th className="py-1.5 pr-3 text-left font-normal">Effort</th>}
+            {labelled && <th className="py-2 pr-3 text-left font-normal">Effort</th>}
             {cols.map((c) => (
               <th
                 key={c.key}
@@ -215,7 +234,7 @@ function LapTable({
                     ? `${c.title} — watch estimate indoors`
                     : c.title
                 }
-                className="whitespace-nowrap py-1.5 pl-3 text-right font-normal"
+                className="whitespace-nowrap py-2 pl-3 text-right font-normal"
               >
                 {estimated && ESTIMATED_INDOORS.has(c.key) ? `≈ ${c.label}` : c.label}
               </th>
@@ -238,11 +257,11 @@ function LapTable({
                   rest && "text-muted-foreground",
                 )}
               >
-                <td className="sticky left-0 z-10 bg-background py-1.5 pr-3 text-left">
+                <td className="sticky left-0 z-10 bg-card py-2 pr-3 text-left">
                   {lap.lap}
                 </td>
                 {labelled && (
-                  <td className="whitespace-nowrap py-1.5 pr-3 text-left">
+                  <td className="whitespace-nowrap py-2 pr-3 text-left">
                     {color && (
                       <span
                         aria-hidden
@@ -258,7 +277,7 @@ function LapTable({
                 {cols.map((c) => {
                   const v = lap[c.key];
                   return (
-                    <td key={c.key} className="whitespace-nowrap py-1.5 pl-3 text-right">
+                    <td key={c.key} className="whitespace-nowrap py-2 pl-3 text-right">
                       {v == null
                         ? "—"
                         : typeof v === "number" && c.fmt
@@ -282,11 +301,11 @@ const ZONE_COLORS = ["#F5C4B3", "#F0997B", "#D85A30", "#993C1D", "#712B13"];
 function ZoneBars({ title, zones }: { title: string; zones: RunZoneRow[] }) {
   return (
     <div>
-      <div className="eyebrow mb-2 text-xs">{title}</div>
+      <div className="mb-2 text-callout font-semibold">{title}</div>
       <div className="space-y-1.5">
         {[...zones].reverse().map((z) => (
-          <div key={z.zone} className="flex items-center gap-2 text-sm">
-            <div className="w-24 shrink-0 text-xs text-muted-foreground">
+          <div key={z.zone} className="flex items-center gap-2 text-callout">
+            <div className="w-24 shrink-0 text-caption text-muted-foreground">
               Z{z.zone}
               {z.low != null && (
                 <span className="ml-1 tabular-nums">
@@ -305,7 +324,7 @@ function ZoneBars({ title, zones }: { title: string; zones: RunZoneRow[] }) {
             </div>
             <div className="w-24 shrink-0 text-right tabular-nums">
               {z.display}
-              <span className="ml-1.5 text-xs text-muted-foreground">
+              <span className="ml-1.5 text-caption text-muted-foreground">
                 {z.pct.toFixed(0)}%
               </span>
             </div>

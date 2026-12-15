@@ -33,8 +33,8 @@ export function SessionDivider({ session, variant, onDelete }: Props) {
     return (
       <div className="my-4 flex items-center gap-2 px-1">
         <div className="h-px flex-1 border-t border-dashed border-border" />
-        <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-          <Sparkles className="mr-1 inline size-3" /> current session
+        <span className="inline-flex items-center gap-1.5 text-caption font-medium text-muted-foreground">
+          <Sparkles className="size-3.5" aria-hidden /> Current session
         </span>
         <div className="h-px flex-1 border-t border-dashed border-border" />
       </div>
@@ -48,38 +48,38 @@ export function SessionDivider({ session, variant, onDelete }: Props) {
     <div className="my-5 px-1">
       <div className="flex items-center gap-2">
         <div className="h-px flex-1 border-t border-dashed border-border" />
-        <span className="inline-flex items-center gap-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-          <Archive className="size-3" />
-          archived {dateLabel}
+        <span className="inline-flex items-center gap-1.5 text-caption font-medium text-muted-foreground">
+          <Archive className="size-3.5" aria-hidden />
+          Archived {dateLabel}
           {onDelete ? (
             <button
               type="button"
               onClick={() => onDelete(session.thread_id)}
-              className="ml-1 inline-flex size-5 items-center justify-center rounded text-muted-foreground/70 transition-colors hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400"
+              className="-my-2 inline-flex size-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400"
               title="Delete this archived session"
               aria-label={`Delete archived session ${dateLabel}`}
             >
-              <Trash2 className="size-3" />
+              <Trash2 className="size-4" />
             </button>
           ) : null}
         </span>
         <div className="h-px flex-1 border-t border-dashed border-border" />
       </div>
       {session.summary ? (
-        <p className="mx-auto mt-2 max-w-prose text-xs text-muted-foreground">
+        <p className="mx-auto mt-2 max-w-prose text-callout text-muted-foreground">
           {session.summary}
         </p>
       ) : null}
       {(session.topics_added > 0 || session.episodes_added > 0) && (
-        <div className="mt-1.5 flex justify-center gap-1.5 text-[10px] text-muted-foreground">
+        <div className="mt-2 flex justify-center gap-1.5 text-caption text-muted-foreground">
           {session.topics_added > 0 && (
-            <span className="rounded-full border border-border px-2 py-0.5">
+            <span className="rounded-full bg-muted px-2.5 py-0.5">
               +{session.topics_added}{" "}
               {session.topics_added === 1 ? "topic" : "topics"}
             </span>
           )}
           {session.episodes_added > 0 && (
-            <span className="rounded-full border border-border px-2 py-0.5">
+            <span className="rounded-full bg-muted px-2.5 py-0.5">
               +{session.episodes_added}{" "}
               {session.episodes_added === 1 ? "episode" : "episodes"}
             </span>

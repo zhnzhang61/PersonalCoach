@@ -3,7 +3,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { Footprints } from "lucide-react";
 import { apiGet } from "@/lib/api";
+import { Surface, SurfaceMessage } from "@/components/ui/section";
 import { Skeleton } from "@/components/ui/skeleton";
+import { StatTile } from "@/components/ui/stat-tile";
 import { effortColor, EFFORT_SHORT } from "@/lib/effort-colors";
 import type {
   LapsResponse,
@@ -73,30 +75,34 @@ export function RunSummaryBlock({
   });
 
   if (treadmill ? estimateQuery.isLoading : lapsQuery.isLoading) {
-    return <Skeleton className="h-48 w-full" />;
+    return <Skeleton className="h-48 w-full rounded-2xl" />;
   }
 
   if (treadmill && estimateQuery.isError) {
     const msg = (estimateQuery.error as Error)?.message ?? "";
     if (msg.includes("503")) {
       return (
-        <div className="rounded-md border border-border bg-muted/30 p-3 text-sm text-muted-foreground">
-          Road-pace estimate needs more labeled outdoor runs from the last
-          few months to calibrate. Label recent outdoor runs, then revisit.
-        </div>
+        <Surface>
+          <SurfaceMessage>
+            Road-pace estimate needs more labeled outdoor runs from the last
+            few months to calibrate. Label recent outdoor runs, then revisit.
+          </SurfaceMessage>
+        </Surface>
       );
     }
     return (
-      <p className="rounded-md border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-700 dark:text-rose-300">
-        Could not compute the road-pace estimate: {msg || "unknown error"}
-      </p>
+      <Surface>
+        <SurfaceMessage tone="error">
+          Could not compute the road-pace estimate: {msg || "unknown error"}
+        </SurfaceMessage>
+      </Surface>
     );
   }
   if (!treadmill && lapsQuery.isError) {
     return (
-      <p className="rounded-md border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-700 dark:text-rose-300">
-        Could not load laps for this run.
-      </p>
+      <Surface>
+        <SurfaceMessage tone="error">Could not load laps for this run.</SurfaceMessage>
+      </Surface>
     );
   }
 
@@ -141,17 +147,8 @@ export function RunSummaryBlock({
   }
 
   const avgPaceS = distanceMi > 0.01 ? durationS / distanceMi : null;
-  // Elevation joins the stat row (moved out of the page header). The
-  // watch reports none/zero indoors, so the stat self-hides on
-  // treadmill runs.
   const elevFt = Math.round((run.elevationGain ?? 0) * 3.281);
-  const statValueClass =
-    elevFt > 0
-      ? "font-heading text-lg font-semibold whitespace-nowrap max-[350px]:text-base sm:text-2xl"
-      : "font-heading text-2xl font-semibold whitespace-nowrap max-[350px]:text-xl";
 
-  // Bar width ∝ speed, min-max amplified into 40–100% across the
-  // non-Rest rows (raw ratios make near-equal laps indistinguishable).
   const paced = rows.filter((r) => r.category !== "Rest" && r.pace_s != null);
   const fast = Math.min(...paced.map((r) => r.pace_s!));
   const slow = Math.max(...paced.map((r) => r.pace_s!));
@@ -175,158 +172,128 @@ export function RunSummaryBlock({
     ...new Set(rows.map((r) => r.category).filter((c): c is string => !!c)),
   ].filter((c) => c !== "Rest");
 
+  // The four totals are tiles (22px numerals, 13px names). Below them
+  // one card holds the effort split and the lap table: lap rows in
+  // 15px, the column names and the legend in 13px.
   return (
-    <div className="rounded-md border border-border p-4">
+    <div className="space-y-3">
       {treadmill && (
-        <div className="mb-3 flex items-center gap-2">
-          <Footprints className="size-4 text-muted-foreground" aria-hidden />
-          <h3 className="font-heading text-lg font-semibold tracking-tight">
-            Road-equivalent estimate
-          </h3>
+        <div className="flex items-center gap-2 px-1">
+          <Footprints className="size-5 text-muted-foreground" aria-hidden />
+          <h3 className="font-heading text-heading">Road-equivalent estimate</h3>
         </div>
       )}
-
-      {/* All headline stats on ONE row, always — spread edge-to-edge
-          (justify-between) so the middle stats don't bunch up against
-          Avg pace's wide value. Three stats fit at text-2xl even on
-          phones; a fourth (Elev) steps the value font down a notch so
-          the row still holds on 375px. */}
-      <div className="flex items-end justify-between gap-x-2">
-        <div>
-          <div className="text-xs uppercase tracking-wide text-muted-foreground">
-            Distance
-          </div>
-          <div className={statValueClass}>
-            {distanceMi.toFixed(2)}
-            <span className="ml-0.5 text-xs font-normal text-muted-foreground">
-              mi
-            </span>
-          </div>
-        </div>
-        <div>
-          <div className="text-xs uppercase tracking-wide text-muted-foreground">
-            Avg pace
-          </div>
-          <div className={statValueClass}>
-            {avgPaceS ? fmtPace(avgPaceS) : "—"}
-            <span className="ml-0.5 text-xs font-normal text-muted-foreground">
-              /mi
-            </span>
-          </div>
-        </div>
-        <div>
-          <div className="text-xs uppercase tracking-wide text-muted-foreground">
-            Time
-          </div>
-          <div className={statValueClass}>
-            {fmtDuration(durationS)}
-          </div>
-        </div>
+      <Surface className="grid grid-cols-2 gap-px bg-border [&>*]:bg-card">
+        <StatTile
+          label="Distance"
+          value={distanceMi.toFixed(2)}
+          unit="mi"
+          hint={treadmill ? "Enter this in Garmin" : undefined}
+        />
+        <StatTile
+          label="Avg pace"
+          value={avgPaceS ? fmtPace(avgPaceS) : "—"}
+          unit="/mi"
+        />
+        <StatTile
+          label="Time"
+          value={fmtDuration(durationS)}
+          className={elevFt > 0 ? undefined : "col-span-2"}
+        />
         {elevFt > 0 && (
-          <div>
-            <div className="text-xs uppercase tracking-wide text-muted-foreground">
-              Elev
-            </div>
-            <div className={statValueClass}>
-              ↑{elevFt.toLocaleString()}
-              <span className="ml-0.5 text-xs font-normal text-muted-foreground">
-                ft
-              </span>
-            </div>
-          </div>
+          <StatTile
+            label="Elevation gain"
+            value={elevFt.toLocaleString()}
+            unit="ft"
+          />
         )}
-      </div>
-      {treadmill && (
-        <div className="mt-1 text-xs text-muted-foreground">
-          distance is the number to enter in Garmin
-        </div>
-      )}
+      </Surface>
 
-      {chips.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {chips.map((c) => (
-            <span
-              key={c.category}
-              className="rounded-full border px-2 py-0.5 text-xs"
-              style={{
-                borderColor: effortColor(c.category),
-                backgroundColor: `${effortColor(c.category)}2E`,
-              }}
-            >
-              {c.category} · {c.distance_mi.toFixed(1)}mi · {c.pace}
-            </span>
-          ))}
-        </div>
-      )}
+      <Surface className="space-y-3 p-4">
+        {chips.length > 0 && (
+          <ul className="flex flex-wrap gap-1.5">
+            {chips.map((c) => (
+              <li
+                key={c.category}
+                className="rounded-full border px-2.5 py-1 text-callout tabular-nums"
+                style={{
+                  borderColor: effortColor(c.category),
+                  backgroundColor: `${effortColor(c.category)}2E`,
+                }}
+              >
+                {c.category} · {c.distance_mi.toFixed(1)} mi · {c.pace}
+              </li>
+            ))}
+          </ul>
+        )}
 
-      <div className="mt-3">
-        <div className="grid grid-cols-[2.5rem_3.25rem_1fr_2.5rem] items-center gap-x-2 text-xs uppercase tracking-wide text-muted-foreground">
-          <span>Lap</span>
-          <span>Pace</span>
-          <span />
-          <span className="text-right">HR</span>
-        </div>
-        <div className="mt-1 space-y-1">
-          {rows.map((r) =>
-            r.category === "Rest" ? (
-              <div
-                key={r.lap}
-                className="grid grid-cols-[2.5rem_3.25rem_1fr_2.5rem] items-center gap-x-2"
-              >
-                <span className="text-[10px] text-muted-foreground">rest</span>
-                <span />
-                <div className="h-1 w-[18%] rounded-full bg-border" />
-                <span className="text-right font-mono text-[10px] text-muted-foreground">
-                  {r.avg_hr ?? ""}
-                </span>
-              </div>
-            ) : (
-              <div
-                key={r.lap}
-                className="grid grid-cols-[2.5rem_3.25rem_1fr_2.5rem] items-center gap-x-2"
-              >
-                <span className="text-xs text-muted-foreground">
-                  {r.lap}
-                  {showDist(r) && (
-                    <span className="ml-0.5 text-[10px]">
-                      {r.distance_mi!.toFixed(2)}
-                    </span>
-                  )}
-                </span>
-                <span className="font-mono text-xs font-semibold">
-                  {r.pace_str ?? "—"}
-                </span>
+        <div>
+          <div className="grid grid-cols-[3rem_3.5rem_1fr_2.5rem] items-center gap-x-2 text-caption text-muted-foreground">
+            <span>Lap</span>
+            <span>Pace</span>
+            <span />
+            <span className="text-right">HR</span>
+          </div>
+          <div className="mt-1.5 space-y-1.5">
+            {rows.map((r) =>
+              r.category === "Rest" ? (
                 <div
-                  className="h-3 rounded-full"
-                  style={{
-                    width: `${r.pace_s != null ? widthPct(r.pace_s) : 40}%`,
-                    backgroundColor: effortColor(r.category),
-                  }}
-                />
-                <span className="text-right font-mono text-xs text-muted-foreground">
-                  {r.avg_hr ?? "—"}
+                  key={r.lap}
+                  className="grid grid-cols-[3rem_3.5rem_1fr_2.5rem] items-center gap-x-2 text-caption text-muted-foreground"
+                >
+                  <span>rest</span>
+                  <span />
+                  <div className="h-1 w-[18%] rounded-full bg-border" />
+                  <span className="text-right tabular-nums">
+                    {r.avg_hr ?? ""}
+                  </span>
+                </div>
+              ) : (
+                <div
+                  key={r.lap}
+                  className="grid grid-cols-[3rem_3.5rem_1fr_2.5rem] items-center gap-x-2 text-callout tabular-nums"
+                >
+                  <span className="text-muted-foreground">
+                    {r.lap}
+                    {showDist(r) && (
+                      <span className="ml-1 text-caption">
+                        {r.distance_mi!.toFixed(2)}
+                      </span>
+                    )}
+                  </span>
+                  <span className="font-semibold">{r.pace_str ?? "—"}</span>
+                  <div
+                    className="h-3.5 rounded-full"
+                    style={{
+                      width: `${r.pace_s != null ? widthPct(r.pace_s) : 40}%`,
+                      backgroundColor: effortColor(r.category),
+                    }}
+                  />
+                  <span className="text-right text-muted-foreground">
+                    {r.avg_hr ?? "—"}
+                  </span>
+                </div>
+              ),
+            )}
+          </div>
+          {presentCats.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-caption text-muted-foreground">
+              {presentCats.map((c) => (
+                <span key={c} className="inline-flex items-center gap-1.5">
+                  <span
+                    className="size-2.5 rounded-[3px]"
+                    style={{ backgroundColor: effortColor(c) }}
+                  />
+                  {EFFORT_SHORT[c] ?? c}
                 </span>
-              </div>
-            ),
+              ))}
+            </div>
           )}
         </div>
-        {presentCats.length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-muted-foreground">
-            {presentCats.map((c) => (
-              <span key={c} className="inline-flex items-center gap-1">
-                <span
-                  className="size-2 rounded-[3px]"
-                  style={{ backgroundColor: effortColor(c) }}
-                />
-                {EFFORT_SHORT[c] ?? c}
-              </span>
-            ))}
-          </div>
-        )}
-      </div>
+      </Surface>
 
       {treadmill && estimateQuery.data && (
-        <p className="mt-3 text-xs text-muted-foreground">
+        <p className="px-1 text-caption text-muted-foreground">
           Rows are watch laps; distance and pace are integrated from HR +
           cadence curves — watch/belt speeds are not used. Model calibrated
           on {estimateQuery.data.model.n_laps} laps from{" "}

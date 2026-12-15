@@ -59,6 +59,10 @@ export function MessageBubble({ message }: Props) {
     }
   };
 
+  // A turn that only called tools is stored with empty text; an empty
+  // bubble with a Copy button under it says nothing.
+  if (!message.content.trim()) return null;
+
   return (
     <div
       className={cn(
@@ -68,16 +72,16 @@ export function MessageBubble({ message }: Props) {
     >
       <div
         className={cn(
-          "max-w-[88%] rounded-2xl px-3.5 py-2.5 text-[14px] leading-relaxed select-text",
+          "max-w-[88%] select-text rounded-[1.25rem] px-4 py-2.5 text-body",
           isUser
             ? "bg-foreground text-background"
-            : "bg-muted/40 text-foreground",
+            : "bg-muted/70 text-foreground",
         )}
       >
         {isUser ? (
           <p className="whitespace-pre-wrap">{message.content}</p>
         ) : (
-          <div className="prose prose-sm dark:prose-invert max-w-none [&>*:first-child]:mt-0 [&>*:last-child]:mb-0">
+          <div className="coach-md">
             <ReactMarkdown remarkPlugins={[remarkGfm]}>
               {message.content}
             </ReactMarkdown>
@@ -93,8 +97,8 @@ export function MessageBubble({ message }: Props) {
         * record" — if the model says it recorded and this badge is
         * absent, the model is lying. */}
       {!isUser && (message.facts_recorded?.length ?? 0) > 0 && (
-        <div className="ml-1 flex flex-wrap items-center gap-1.5 text-[11px] leading-none text-emerald-700 dark:text-emerald-400">
-          <FileCheck2 className="size-3" aria-hidden />
+        <div className="ml-1 flex flex-wrap items-center gap-1.5 text-caption text-emerald-700 dark:text-emerald-400">
+          <FileCheck2 className="size-4" aria-hidden />
           <span>
             档案已更新:{" "}
             {message.facts_recorded!.map((a, i) => (
@@ -114,8 +118,8 @@ export function MessageBubble({ message }: Props) {
         * streamed into the live bubble it survives reloads — a false
         * claim can never present itself as clean in persisted history. */}
       {!isUser && message.claim_unverified && (
-        <div className="ml-1 flex flex-wrap items-center gap-1.5 text-[11px] leading-none text-rose-700 dark:text-rose-400">
-          <FileWarning className="size-3" aria-hidden />
+        <div className="ml-1 flex flex-wrap items-center gap-1.5 text-caption text-rose-700 dark:text-rose-400">
+          <FileWarning className="size-4" aria-hidden />
           <span>系统校验：本轮未发生档案写入（该回复的「已记录」声称未经证实）</span>
         </div>
       )}
@@ -127,20 +131,20 @@ export function MessageBubble({ message }: Props) {
         // with the message itself. Aligned with the bubble edge via the
         // parent's items-end / items-start.
         className={cn(
-          "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] leading-none text-muted-foreground transition-colors hover:text-foreground active:text-foreground",
+          "inline-flex min-h-8 items-center gap-1 rounded-md px-1.5 text-caption text-muted-foreground transition-colors hover:text-foreground active:text-foreground",
           isUser ? "mr-1" : "ml-1",
         )}
         aria-label={copied ? "Copied" : "Copy message"}
       >
         {copied ? (
           <>
-            <Check className="size-3" />
-            <span>copied</span>
+            <Check className="size-3.5" />
+            <span>Copied</span>
           </>
         ) : (
           <>
-            <Copy className="size-3" />
-            <span>copy</span>
+            <Copy className="size-3.5" />
+            <span>Copy</span>
           </>
         )}
       </button>

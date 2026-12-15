@@ -1,20 +1,14 @@
 "use client";
 
 import { use, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  ArrowLeft,
-  Dumbbell,
-  Footprints,
-  Pencil,
-  Sparkles,
-  Waves,
-  X,
-} from "lucide-react";
+import { Dumbbell, Footprints, Sparkles, Waves } from "lucide-react";
 import { apiDelete, apiGet, apiPut } from "@/lib/api";
-import { Badge } from "@/components/ui/badge";
+import { DetailHeader } from "@/components/detail-header";
+import { Button } from "@/components/ui/button";
+import { FormSheet } from "@/components/ui/form-rows";
+import { Surface, SurfaceMessage } from "@/components/ui/section";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fmtDate } from "@/lib/format";
 import type { ManualActivity, ManualActivityType } from "@/lib/types";
@@ -78,7 +72,7 @@ export default function ManualActivityDetailPage({
 
   if (detailQuery.isLoading) {
     return (
-      <div className="mx-auto w-full max-w-4xl px-5 pt-8 pb-12 sm:px-8">
+      <div className="type-v2 mx-auto w-full max-w-4xl px-5 pb-12 pt-3 sm:px-8 sm:pt-6">
         <Skeleton className="mb-6 h-6 w-32" />
         <Skeleton className="mb-3 h-10 w-2/3" />
         <Skeleton className="mb-2 h-4 w-1/2" />
@@ -89,17 +83,15 @@ export default function ManualActivityDetailPage({
   const activity = detailQuery.data;
   if (detailQuery.isError || !activity) {
     return (
-      <div className="mx-auto w-full max-w-4xl px-5 pt-8 pb-12 sm:px-8">
-        <Link
-          href="/activity"
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="size-4" />
-          Back to activities
-        </Link>
-        <p className="mt-6 rounded-md border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-700 dark:text-rose-300">
-          Could not load this activity.
-        </p>
+      <div className="type-v2 mx-auto w-full max-w-4xl px-5 pb-12 pt-3 sm:px-8 sm:pt-6">
+        <DetailHeader backHref="/activity" backLabel="Activity" />
+        <div className="mt-4">
+          <Surface>
+            <SurfaceMessage tone="error">
+              Could not load this activity.
+            </SurfaceMessage>
+          </Surface>
+        </div>
       </div>
     );
   }
@@ -115,95 +107,68 @@ export default function ManualActivityDetailPage({
     ? (activity.type as ManualActivityType)
     : "other";
 
+  const facts = [
+    fmtDate(activity.date, "EEE MMM d"),
+    activity.distance_mi != null ? `${activity.distance_mi.toFixed(2)} mi` : null,
+    activity.duration_min != null ? `${activity.duration_min} min` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
-    <div className="mx-auto w-full max-w-4xl px-5 pt-8 pb-12 sm:px-8">
-      <div className="mb-4 flex items-center justify-between">
-        <Link
-          href="/activity"
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="size-4" />
-          Back to activities
-        </Link>
-        <button
-          type="button"
-          onClick={() => setEditing((v) => !v)}
-          className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted/40"
-          aria-expanded={editing}
-        >
-          {editing ? (
-            <>
-              <X className="size-4" />
-              Close
-            </>
-          ) : (
-            <>
-              <Pencil className="size-4" />
-              Edit
-            </>
-          )}
-        </button>
-      </div>
+    <div className="type-v2 mx-auto w-full max-w-4xl px-5 pb-12 pt-3 sm:px-8 sm:pt-6">
+      <DetailHeader
+        backHref="/activity"
+        backLabel="Activity"
+        title={meta.label}
+        meta={facts}
+        actions={
+          <Button variant="outline" onClick={() => setEditing(true)}>
+            Edit
+          </Button>
+        }
+      />
 
-      <div className="flex items-start gap-3">
-        <div className="flex size-12 shrink-0 items-center justify-center rounded-md bg-muted/60">
-          <Icon className="size-6 text-muted-foreground" aria-hidden />
-        </div>
-        <div className="min-w-0 flex-1 space-y-1">
-          <h1 className="font-heading text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
-            {meta.label}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {fmtDate(activity.date, "EEE MMM d")}
-          </p>
-          {(activity.distance_mi != null || activity.duration_min != null) && (
-            <div className="flex flex-wrap gap-1.5 pt-1">
-              {activity.distance_mi != null && (
-                <Badge variant="outline" className="text-xs font-normal">
-                  {activity.distance_mi.toFixed(2)} mi
-                </Badge>
-              )}
-              {activity.duration_min != null && (
-                <Badge variant="outline" className="text-xs font-normal">
-                  {activity.duration_min} min
-                </Badge>
-              )}
+      <div className="mt-4">
+        <Surface>
+          <div className="flex items-start gap-3 p-4">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted">
+              <Icon className="size-5 text-muted-foreground" aria-hidden />
             </div>
-          )}
-        </div>
+            <p className="min-w-0 flex-1 whitespace-pre-wrap text-body">
+              {activity.desc || (
+                <span className="text-muted-foreground">No description.</span>
+              )}
+            </p>
+          </div>
+        </Surface>
       </div>
-
-      {activity.desc && !editing && (
-        <p className="mt-5 whitespace-pre-wrap rounded-md border border-border bg-muted/20 p-3 text-sm">
-          {activity.desc}
-        </p>
-      )}
 
       {editing && (
-        <div className="mt-5 rounded-md border border-border bg-muted/20 p-4">
+        <FormSheet label="Edit activity">
           <ManualActivityForm
-            title="Edit activity"
-            saveLabel="Save"
-            initial={{
-              date: activity.date,
-              type: safeType,
-              description: activity.desc ?? "",
-              duration_min: activity.duration_min,
-              distance_mi: activity.distance_mi,
-              start_time: activity.start_time ?? null,
-            }}
-            pending={updateMut.isPending}
-            deletePending={deleteMut.isPending}
-            error={
-              (updateMut.isError && (updateMut.error as Error).message) ||
-              (deleteMut.isError && (deleteMut.error as Error).message) ||
-              undefined
-            }
-            onSubmit={(v) => updateMut.mutate(v)}
-            onDelete={() => deleteMut.mutate()}
-            onCancel={() => setEditing(false)}
-          />
-        </div>
+    title="Edit activity"
+    saveLabel="Save"
+    initial={{
+      date: activity.date,
+      type: safeType,
+      description: activity.desc ?? "",
+      duration_min: activity.duration_min,
+      distance_mi: activity.distance_mi,
+      start_time: activity.start_time ?? null,
+    }}
+    pending={updateMut.isPending}
+    deletePending={deleteMut.isPending}
+    error={
+      (updateMut.isError && (updateMut.error as Error).message) ||
+      (deleteMut.isError && (deleteMut.error as Error).message) ||
+      undefined
+    }
+    onSubmit={(v) => updateMut.mutate(v)}
+    onDelete={() => deleteMut.mutate()}
+    onCancel={() => setEditing(false)}
+  />
+        </FormSheet>
       )}
     </div>
   );

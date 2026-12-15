@@ -9,7 +9,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Section, Surface } from "@/components/ui/section";
 import {
   ChartContainer,
   ChartLegend,
@@ -56,18 +56,19 @@ export function RecoveryChart({ days = 30 }: Props) {
     hrvBand?.type === "hrv_band" ? hrvBand.balanced_upper : null;
 
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <div className="eyebrow">Recovery composite</div>
-        <CardTitle className="font-heading text-xl font-semibold tracking-tight sm:text-2xl">
-          {days}-day HRV vs Resting HR
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
+    <Section
+      title="HRV and resting HR"
+      footnote={
+        balancedLow != null && balancedUpper != null
+          ? `Last ${days} days. Shaded band: Garmin's balanced HRV range (${balancedLow}–${balancedUpper} ms).`
+          : `Last ${days} days.`
+      }
+    >
+      <Surface className="p-4">
         {timeline.isLoading ? (
           <Skeleton className="h-[220px] w-full" />
         ) : timeline.error ? (
-          <div className="text-sm text-rose-600 dark:text-rose-400">
+          <div className="text-callout text-rose-700 dark:text-rose-400">
             Failed to load: {(timeline.error as Error).message}
           </div>
         ) : (
@@ -143,13 +144,7 @@ export function RecoveryChart({ days = 30 }: Props) {
             </LineChart>
           </ChartContainer>
         )}
-        {balancedLow != null && balancedUpper != null && (
-          <p className="mt-2 text-[10px] text-muted-foreground">
-            Shaded band = Garmin&rsquo;s balanced HRV range ({balancedLow}–
-            {balancedUpper} ms).
-          </p>
-        )}
-      </CardContent>
-    </Card>
+      </Surface>
+    </Section>
   );
 }

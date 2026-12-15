@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Surface } from "@/components/ui/section";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
@@ -18,10 +17,10 @@ export interface MetricCardProps {
 }
 
 const toneStyles: Record<string, string> = {
-  neutral: "border-border/60 bg-muted/40 text-foreground/70",
-  good: "border-emerald-600/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-  warn: "border-amber-600/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
-  bad: "border-rose-600/30 bg-rose-500/10 text-rose-700 dark:text-rose-300",
+  neutral: "bg-muted text-muted-foreground",
+  good: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+  warn: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+  bad: "bg-rose-500/15 text-rose-700 dark:text-rose-300",
 };
 
 export function MetricCard({
@@ -35,27 +34,28 @@ export function MetricCard({
   className,
   footer,
 }: MetricCardProps) {
+  // Hero-number tile (type system v2): a 34px rounded numeral, and
+  // everything around it — name, delta, baseline — in 13px.
   const inner = (
-    <Card
+    <Surface
       className={cn(
         "h-full transition-colors",
-        href && "hover:border-warm-accent/40 hover:bg-warm-accent-soft/30",
+        href && "hover:bg-muted/30",
         className,
       )}
     >
-      <CardContent className="flex h-full flex-col gap-3 p-5">
-        <div className="flex items-start justify-between gap-2">
-          <span className="eyebrow">{label}</span>
+      <div className="flex h-full flex-col gap-1 p-4">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-caption text-muted-foreground">{label}</span>
           {badge && !loading && (
-            <Badge
-              variant="outline"
+            <span
               className={cn(
-                "shrink-0 text-[10px] font-medium",
+                "shrink-0 rounded-full px-2 py-0.5 text-caption font-medium tabular-nums",
                 toneStyles[badge.tone ?? "neutral"],
               )}
             >
               {badge.text}
-            </Badge>
+            </span>
           )}
           {href && !badge && (
             <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
@@ -65,13 +65,11 @@ export function MetricCard({
           <Skeleton className="h-10 w-24" />
         ) : (
           <div className="flex items-baseline gap-1.5">
-            <span className="font-heading text-4xl font-semibold tabular-nums leading-none sm:text-[2.75rem]">
+            <span className="font-rounded text-title-lg tabular-nums">
               {value}
             </span>
             {unit && (
-              <span className="text-sm font-medium text-muted-foreground">
-                {unit}
-              </span>
+              <span className="text-caption text-muted-foreground">{unit}</span>
             )}
           </div>
         )}
@@ -79,11 +77,11 @@ export function MetricCard({
           (loading ? (
             <Skeleton className="h-3 w-32" />
           ) : (
-            <span className="text-xs text-muted-foreground">{hint}</span>
+            <span className="text-caption text-muted-foreground">{hint}</span>
           ))}
         {footer && !loading && <div className="mt-auto pt-2">{footer}</div>}
-      </CardContent>
-    </Card>
+      </div>
+    </Surface>
   );
 
   if (href) {

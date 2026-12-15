@@ -48,10 +48,15 @@ export function HrvBand({ value, context }: Props) {
           style={{ left: `${valuePos}%` }}
         />
       </div>
-      <div className="flex items-center justify-between text-[10px] tabular-nums text-muted-foreground">
-        <span>balanced {balanced_low}–{balanced_upper}</span>
-        {status && (
-          <span className="font-medium uppercase tracking-wider">
+      {/* One short line: the tile is about 150px wide on a phone. The
+          status is only spelled out when it is NOT "balanced" — inside
+          the band the green segment already says so. */}
+      <div className="flex items-center justify-between gap-2 text-caption tabular-nums text-muted-foreground">
+        <span>
+          Balanced {balanced_low}–{balanced_upper}
+        </span>
+        {status && status.toLowerCase() !== "balanced" && (
+          <span className="font-medium lowercase text-foreground">
             {status.toLowerCase()}
           </span>
         )}

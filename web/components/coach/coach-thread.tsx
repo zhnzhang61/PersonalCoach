@@ -20,8 +20,6 @@ import {
   extractFirstSentence,
   setTodaysRead,
 } from "@/lib/todays-read";
-import { PageHeader } from "@/components/page-header";
-import { TodayEyebrow } from "@/components/today-eyebrow";
 import { MessageBubble } from "./message-bubble";
 import { SessionDivider } from "./session-divider";
 import { DayDivider } from "./day-divider";
@@ -488,43 +486,28 @@ export function CoachThread() {
     // away" report. The flex layout wasn't load-bearing here. Keep min-h
     // so short sessions still anchor the input row.
     <div className="min-h-[calc(100vh-180px)]">
-      {/* Pinned top region: page title + subtitle + action pills + End &
-        * Save. Rendered as ONE sticky wrapper so they all stay together
-        * as the conversation scrolls underneath. (Page-level PageHeader
-        * was removed from coach/page.tsx and pulled in here for exactly
-        * this — without it, the title would sit ABOVE the sticky context
-        * and scroll out separately.) */}
-      <div className="sticky top-0 z-30 -mx-5 mb-5 border-b border-border bg-background/95 backdrop-blur-md sm:-mx-8">
-        <PageHeader
-          eyebrow={<TodayEyebrow />}
-          title="Coach"
-          subtitle="Talk through training, health, and your week. The coach remembers what matters."
-          /* This PageHeader is inside CoachThread's own sticky wrapper
-           * (above) so the title pins together with the action pills;
-           * opt OUT of PageHeader's built-in sticky to avoid double-
-           * wrapping. */
-          sticky={false}
-        />
-        <div className="flex items-start justify-between gap-2 px-5 pb-2 sm:px-8">
-          <ActionPills
-            onAction={runAction}
-            disabled={pending !== null}
-          />
-          <button
-            type="button"
-            onClick={() => runAction("summarize_and_archive")}
-            disabled={pending !== null || !currentId || activeMessages.length < 2}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-500/20 disabled:opacity-40 disabled:cursor-not-allowed dark:text-rose-300"
-            title={
-              !currentId || activeMessages.length < 2
-                ? "Send at least one message first"
-                : "Summarize and archive this session"
-            }
-          >
-            <Archive className="size-3.5" />
-            End &amp; Save
-          </button>
-        </div>
+      {/* The action row pins directly under the page's slim title bar
+        * (44px + the status-bar inset). The negative margins undo the
+        * page padding so it spans the width. */}
+      <div
+        className="sticky z-20 -mx-5 mb-4 flex items-center justify-between gap-2 border-b border-border bg-background/90 px-5 py-2 backdrop-blur-md sm:-mx-8 sm:px-8"
+        style={{ top: "calc(2.75rem + env(safe-area-inset-top))" }}
+      >
+        <ActionPills onAction={runAction} disabled={pending !== null} />
+        <button
+          type="button"
+          onClick={() => runAction("summarize_and_archive")}
+          disabled={pending !== null || !currentId || activeMessages.length < 2}
+          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-rose-500/10 px-3.5 text-callout font-medium text-rose-700 transition-colors hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-40 dark:text-rose-300"
+          title={
+            !currentId || activeMessages.length < 2
+              ? "Send at least one message first"
+              : "Summarize and archive this session"
+          }
+        >
+          <Archive className="size-4" />
+          End &amp; save
+        </button>
       </div>
 
       {/* Scroll area — was flex-1 inside the dropped flex column; the
@@ -586,12 +569,12 @@ export function CoachThread() {
                     return (
                       <span
                         key={`${name}-${i}`}
-                        className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/40 px-2 py-0.5 font-mono text-[10px] text-muted-foreground"
+                        className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 font-mono text-caption text-muted-foreground"
                       >
                         {spinning ? (
-                          <Loader2 className="size-2.5 animate-spin" aria-hidden />
+                          <Loader2 className="size-3 animate-spin" aria-hidden />
                         ) : (
-                          <Wrench className="size-2.5" aria-hidden />
+                          <Wrench className="size-3" aria-hidden />
                         )}
                         {name}
                       </span>
@@ -612,7 +595,7 @@ export function CoachThread() {
 
         {/* Empty state */}
         {closedSessions.length === 0 && activeMessages.length === 0 && !streamingTurn && hydrated && (
-          <div className="mt-12 text-center text-sm text-muted-foreground">
+          <div className="mt-12 text-center text-callout text-muted-foreground">
             <p>No prior conversations yet.</p>
             <p className="mt-1">Pick an action above or just ask something.</p>
           </div>
@@ -622,8 +605,8 @@ export function CoachThread() {
           * AI bubble already conveys "in progress". Stays for actions
           * (which don't stream) and pre-first-token of chat. */}
         {pending && !streamingTurn && (
-          <div className="my-4 flex items-center gap-2 text-xs text-muted-foreground">
-            <Loader2 className="size-3.5 animate-spin" />
+          <div className="my-4 flex items-center gap-2 text-callout text-muted-foreground">
+            <Loader2 className="size-4 animate-spin" />
             {pending === "chat"
               ? "Coach is thinking…"
               : pending === "summarize_and_archive"
@@ -634,7 +617,7 @@ export function CoachThread() {
 
         {/* Error */}
         {errorMsg && (
-          <div className="my-3 rounded-md border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-700 dark:text-rose-300">
+          <div className="my-3 rounded-xl bg-rose-500/10 p-3 text-callout text-rose-700 dark:text-rose-300">
             {errorMsg}
           </div>
         )}
@@ -672,7 +655,7 @@ export function CoachThread() {
 
       {/* Toast */}
       {archiveToast && (
-        <div className="fixed bottom-24 left-1/2 z-50 max-w-[90vw] -translate-x-1/2 rounded-lg border border-border bg-foreground px-4 py-2.5 text-sm text-background shadow-lg">
+        <div className="fixed bottom-24 left-1/2 z-50 max-w-[90vw] -translate-x-1/2 rounded-xl bg-foreground px-4 py-3 text-callout text-background shadow-lg">
           <div className="flex items-start gap-2">
             <Archive className="mt-0.5 size-4 shrink-0" />
             <pre className="whitespace-pre-wrap font-sans">{archiveToast}</pre>

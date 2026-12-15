@@ -392,7 +392,7 @@ function ChartPane({ rows, specs, xMode, decorations = null }: ChartPaneProps) {
   const haveData = rows.some((r) => specs.some((s) => r[s.key] != null));
   if (!haveData) {
     return (
-      <div className="flex h-44 items-center justify-center text-xs text-muted-foreground">
+      <div className="flex h-44 items-center justify-center text-callout text-muted-foreground">
         No data for this run.
       </div>
     );
@@ -452,7 +452,7 @@ function ChartPane({ rows, specs, xMode, decorations = null }: ChartPaneProps) {
         tickLine={false}
         axisLine={false}
         tickMargin={6}
-        fontSize={10}
+        fontSize={11}
         width={34}
         domain={domain}
         // Band edges + center only — auto ticks on a fractional
@@ -476,7 +476,7 @@ function ChartPane({ rows, specs, xMode, decorations = null }: ChartPaneProps) {
           tickLine={false}
           axisLine={false}
           tickMargin={6}
-          fontSize={10}
+          fontSize={11}
           tickFormatter={xTickFormatter}
           type="number"
           domain={["dataMin", "dataMax"]}
@@ -654,7 +654,7 @@ export function TelemetryCharts({
   }
   if (isError || !data) {
     return (
-      <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-300">
+      <div className="rounded-xl bg-amber-500/10 p-3 text-callout text-amber-700 dark:text-amber-300">
         Telemetry not available for this run.
       </div>
     );
@@ -757,10 +757,10 @@ export function TelemetryCharts({
               type="button"
               onClick={() => onTabClick(m.key)}
               className={
-                "shrink-0 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors " +
+                "min-h-9 shrink-0 rounded-[0.625rem] px-3 text-callout font-medium transition-colors " +
                 (isActive
-                  ? "border-foreground bg-foreground text-background"
-                  : "border-border bg-background text-muted-foreground hover:text-foreground")
+                  ? "bg-foreground text-background"
+                  : "bg-muted text-muted-foreground hover:text-foreground")
               }
             >
               {m.label}
@@ -773,7 +773,7 @@ export function TelemetryCharts({
       </div>
       <div className="flex items-center justify-between gap-2">
         {subtitle ? (
-          <p className="min-w-0 truncate text-xs text-muted-foreground tabular-nums">
+          <p className="min-w-0 truncate text-caption tabular-nums text-muted-foreground">
             {subtitle}
           </p>
         ) : (
@@ -783,7 +783,7 @@ export function TelemetryCharts({
           <div
             role="group"
             aria-label="Resp view"
-            className="flex shrink-0 rounded-md border border-border bg-background p-0.5 text-[11px] font-medium"
+            className="flex shrink-0 gap-0.5 rounded-xl bg-muted p-0.5 text-callout font-medium"
           >
             {([false, true] as const).map((rel) => (
               <button
@@ -791,9 +791,9 @@ export function TelemetryCharts({
                 type="button"
                 onClick={() => setRespRelation(rel)}
                 className={
-                  "rounded px-2 py-0.5 transition-colors " +
+                  "min-h-8 rounded-[0.625rem] px-2.5 transition-colors " +
                   (respRelation === rel
-                    ? "bg-foreground text-background"
+                    ? "bg-card text-foreground shadow-sm"
                     : "text-muted-foreground hover:text-foreground")
                 }
                 aria-pressed={respRelation === rel}
@@ -807,7 +807,7 @@ export function TelemetryCharts({
           <div
             role="group"
             aria-label="X-axis"
-            className="flex shrink-0 rounded-md border border-border bg-background p-0.5 text-[11px] font-medium"
+            className="flex shrink-0 gap-0.5 rounded-xl bg-muted p-0.5 text-callout font-medium"
           >
             {(["time", "distance"] as const).map((m) => {
               const isActive = effectiveXMode === m;
@@ -817,9 +817,9 @@ export function TelemetryCharts({
                   type="button"
                   onClick={() => setXMode(m)}
                   className={
-                    "rounded px-2 py-0.5 transition-colors " +
+                    "min-h-8 rounded-[0.625rem] px-2.5 transition-colors " +
                     (isActive
-                      ? "bg-foreground text-background"
+                      ? "bg-card text-foreground shadow-sm"
                       : "text-muted-foreground hover:text-foreground")
                   }
                   aria-pressed={isActive}
@@ -833,7 +833,7 @@ export function TelemetryCharts({
       </div>
       {treadmill && !showingRelation &&
         renderSpecs.some((s) => s.key === "Pace") && (
-          <p className="text-xs text-amber-700 dark:text-amber-300">
+          <p className="text-callout text-amber-700 dark:text-amber-300">
             腕表配速 — 跑步机上系统性偏慢约 1 min/mi，形状可信、数值不可信；
             真实配速看上方汇总块的模型估算。
           </p>
@@ -856,7 +856,7 @@ export function TelemetryCharts({
           {blocks.length > 0 && (
             // Which color is which effort — the washes/rail alone
             // don't identify adjacent tints of the warm scale.
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-muted-foreground">
               {[...new Set(blocks.map((b) => b.label))]
                 .filter((l): l is string => l != null)
                 .map((label) => (

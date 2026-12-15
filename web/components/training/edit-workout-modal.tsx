@@ -11,6 +11,10 @@ import {
   DateRow,
   DeleteGroup,
   FormGroup,
+  SHEET_BACKDROP,
+  SHEET_BAR_STRIP,
+  SHEET_BODY,
+  SHEET_PANEL,
   SheetBar,
   TextRow,
 } from "@/components/ui/form-rows";
@@ -37,13 +41,6 @@ import {
 //
 // Delete is only shown in edit mode (you can't delete what hasn't
 // been created) and asks once before it acts.
-
-// Full screen on a phone, a centred dialog from `sm` up. Shared with the
-// read view (workout-sheet.tsx) so opening Edit from it does not jump.
-export const SHEET_BACKDROP =
-  "fixed inset-0 z-50 flex items-stretch justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-6";
-export const SHEET_PANEL =
-  "flex h-dvh w-full flex-col bg-card shadow-xl sm:h-auto sm:max-h-[90vh] sm:max-w-2xl sm:rounded-xl";
 
 const TYPES: PlannedWorkoutType[] = [
   "easy",
@@ -104,12 +101,16 @@ export function EditWorkoutModal({
 }: EditWorkoutModalProps) {
   const [form, setForm] = useState<FormState>(() => toForm(initial, defaultDate));
   const [confirmDel, setConfirmDel] = useState(false);
+  // Read by the Escape handler, which is set up before the mutations.
+  const busyRef = useRef(false);
 
   // Close on Escape — small but expected, and the alternative
   // (clicking outside the panel) doesn't work well on mobile.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      // Not while a save or delete is in flight (same reason the
+      // Cancel button is disabled then).
+      if (e.key === "Escape" && !busyRef.current) onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -238,6 +239,9 @@ export function EditWorkoutModal({
   });
 
   const busy = save.isPending || del.isPending;
+  useEffect(() => {
+    busyRef.current = busy;
+  }, [busy]);
   const mutationError = [
     (save.error as Error | null)?.message,
     (del.error as Error | null)?.message,
@@ -249,14 +253,11 @@ export function EditWorkoutModal({
     <div
       role="dialog"
       aria-modal="true"
+      // No close on a backdrop click: see FormSheet in ui/form-rows.
       className={SHEET_BACKDROP}
-      onClick={(e) => {
-        // Click on backdrop (not the panel) closes the modal.
-        if (e.target === e.currentTarget) onClose();
-      }}
     >
-      <div className={`type-v2 ${SHEET_PANEL}`}>
-        <div className="shrink-0 border-b border-border px-5 pb-1 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-6 sm:pt-2">
+      <div className={SHEET_PANEL}>
+        <div className={SHEET_BAR_STRIP}>
           <SheetBar
             title={mode === "create" ? "New workout" : "Edit workout"}
             left={
@@ -287,7 +288,7 @@ export function EditWorkoutModal({
           />
         </div>
 
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4 sm:px-6">
+        <div className={`${SHEET_BODY} space-y-4`}>
           <FormGroup>
             <DateRow
               label="Date"

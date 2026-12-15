@@ -38,7 +38,10 @@ export function CycleOverview() {
   if (isLoading || statsQuery.isLoading) {
     return <Skeleton className="h-64 w-full rounded-2xl" />;
   }
-  if (statsQuery.isError) {
+  // TanStack Query keeps the last good data when a background refetch
+  // fails, and sets isError too. The error view is only for "nothing to
+  // show"; with data in hand we keep showing it.
+  if (statsQuery.isError && !statsQuery.data) {
     return (
       <Surface>
         <SurfaceMessage tone="error">

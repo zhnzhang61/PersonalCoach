@@ -35,7 +35,7 @@ export function RespHrScatter({ activityId }: { activityId: number }) {
   // Per-card invariant: error ≠ empty. 404 = no respiration data.
   if (isError) {
     return (
-      <div className="flex h-44 items-center justify-center text-xs text-muted-foreground">
+      <div className="flex h-44 items-center justify-center text-callout text-muted-foreground">
         本次没有呼吸数据（需要支持 Resp 的表/带）。
       </div>
     );
@@ -144,7 +144,7 @@ export function RespHrScatter({ activityId }: { activityId: number }) {
           )}
         </ComposedChart>
       </ChartContainer>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-muted-foreground">
         {[...byCategory.keys()]
           .filter((c) => c !== "__none__")
           .map((cat) => (
@@ -159,7 +159,7 @@ export function RespHrScatter({ activityId }: { activityId: number }) {
             </span>
           ))}
       </div>
-      <p className="text-sm text-muted-foreground">
+      <p className="text-callout text-muted-foreground">
         {fit ? fit.summary : data.no_fit_reason}
       </p>
     </div>

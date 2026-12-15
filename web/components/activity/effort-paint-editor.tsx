@@ -162,7 +162,7 @@ export function EffortPaintEditor({
 
   return (
     <div className="space-y-2">
-      <div className="grid grid-cols-[2.5rem_3.25rem_1fr_2.5rem] items-center gap-x-2 text-xs uppercase tracking-wide text-muted-foreground">
+      <div className="grid grid-cols-[2.5rem_3.5rem_1fr_2.5rem] items-center gap-x-2 text-caption text-muted-foreground">
         <span>Lap</span>
         <span>Pace</span>
         <span />
@@ -183,17 +183,17 @@ export function EffortPaintEditor({
               data-lap-idx={r.idx}
               onPointerDown={() => onPointerDown(r.idx)}
               onClick={() => onRowClick(r.idx)}
-              className={`grid cursor-pointer select-none grid-cols-[2.5rem_3.25rem_1fr_2.5rem] items-center gap-x-2 rounded py-2.5 ${
+              className={`grid cursor-pointer select-none grid-cols-[2.5rem_3.5rem_1fr_2.5rem] items-center gap-x-2 rounded py-2.5 ${
                 sweepUi ? "bg-muted/30" : "hover:bg-muted/30"
               }`}
               title={`lap ${r.idx + 1} → ${brush}`}
             >
               <span
-                className={`text-xs ${isRest ? "text-[10px]" : ""} text-muted-foreground`}
+                className={`${isRest ? "text-caption" : "text-callout"} tabular-nums text-muted-foreground`}
               >
                 {isRest ? "rest" : r.idx + 1}
               </span>
-              <span className="font-mono text-xs font-semibold">
+              <span className="text-callout font-semibold tabular-nums">
                 {isRest ? "" : r.paceStr}
               </span>
               {isRest ? (
@@ -210,7 +210,7 @@ export function EffortPaintEditor({
                   }}
                 />
               )}
-              <span className="text-right font-mono text-xs text-muted-foreground">
+              <span className="text-right text-callout tabular-nums text-muted-foreground">
                 {r.hr ?? "—"}
               </span>
             </div>
@@ -232,7 +232,7 @@ export function EffortPaintEditor({
                 aria-label={`Brush: ${c}`}
                 aria-pressed={active}
                 title={c}
-                className={`flex items-center gap-1.5 rounded-md px-3 py-2 text-xs transition-transform ${
+                className={`flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-callout transition-transform ${
                   active
                     ? "scale-105 ring-2 ring-foreground/60 ring-offset-1 ring-offset-background"
                     : "opacity-80 hover:opacity-100"
@@ -252,7 +252,7 @@ export function EffortPaintEditor({
           <button
             type="button"
             onClick={() => onSetAll(laps.map(() => brush))}
-            className="rounded-md border border-border px-2 py-1 text-xs hover:bg-muted/40"
+            className="min-h-10 rounded-lg bg-card px-3 text-callout ring-1 ring-foreground/10 hover:bg-muted/40"
           >
             Paint all: {brush}
           </button>
@@ -260,17 +260,17 @@ export function EffortPaintEditor({
             type="button"
             onClick={prefill}
             disabled={prefilling}
-            className="rounded-md border border-border px-2 py-1 text-xs hover:bg-muted/40 disabled:opacity-50"
+            className="min-h-10 rounded-lg bg-card px-3 text-callout ring-1 ring-foreground/10 hover:bg-muted/40 disabled:opacity-50"
           >
             {prefilling ? "Prefilling…" : "Prefill from HR"}
           </button>
           {prefillError && (
-            <span className="text-xs text-rose-700 dark:text-rose-300">
+            <span className="text-callout text-rose-700 dark:text-rose-300">
               Prefill failed — try again.
             </span>
           )}
         </div>
-        <p className="mt-1.5 text-[11px] text-muted-foreground">
+        <p className="mt-2 text-caption text-muted-foreground">
           Tap a lap to paint it with the active brush · press-hold and drag
           to sweep a range
         </p>
