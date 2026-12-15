@@ -278,6 +278,47 @@ change "looks almost right" on device:
 
 ---
 
+### Type system (v2, rolling out page by page)
+
+Defined in `web/app/globals.css`; sizes follow the iOS text styles
+because the app is read mostly on a phone.
+
+| Class | Size | Use |
+|---|---|---|
+| `text-display` | 44px | hero numbers |
+| `text-title-lg` | 34px | page title |
+| `text-title` | 22px | headline of a card |
+| `text-heading` | 20px | section heading |
+| `text-body` | 17px | anything meant to be read |
+| `text-callout` | 15px | secondary lines, status, buttons |
+| `text-caption` | 13px | meta: sources, timestamps, hints |
+| `text-label` | 12px | small-caps labels; the floor (chart ticks may be 11px) |
+
+- **Composition rule: one card, two sizes at most.** `text-body`
+  semibold states the fact, `text-callout` supports it (buttons
+  included); tell them apart by weight and colour, not a third size.
+  The section name sits above the card as `text-heading`, housekeeping
+  below it as `text-caption`. Only a hero number (`text-display` plus
+  one supporting size) breaks this. A whole page should need five
+  sizes: 34 / 20 / 17 / 15 / 13.
+- A list of like things is one card with divided rows, not one card per
+  item; a row opens its editor on tap and destructive actions live
+  inside the editor.
+- Each class carries its own line-height (headings also weight and
+  tracking). Do not pair them with `leading-*`.
+- Font: `--font-ui` is the system UI font. On Apple devices that is San
+  Francisco (PingFang SC for Chinese), supplied by the OS; Geist covers
+  the rest. `--font-ui-rounded` (class `font-rounded`) is SF Rounded,
+  for numbers.
+- Controls inside v2: 15px labels, 44px minimum height; fields 17px.
+- A page opts in with `type-v2` on its root element. Converted so far:
+  `/setup`. Pages not yet converted still use raw `text-xs`/`text-sm`
+  and, because `--font-sans` was never mapped to a real font, render
+  body text in the browser default serif.
+- `web/lib/utils.ts` registers the eight size names with tailwind-merge.
+  A new size token must be added there too, or `cn()` will treat it as a
+  colour and drop it next to `text-muted-foreground`.
+
 ## 3. Backend
 
 `backend/` Python package. FastAPI process (`api_server.py`) is the
