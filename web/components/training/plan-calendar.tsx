@@ -197,6 +197,17 @@ export function PlanCalendar() {
               // Depend on the visible range (the query below refetches on
               // it).
               setRange({ start: arg.startStr, end: arg.endStr });
+              // Keep the listed day inside what is on screen: after
+              // prev / next / Today the old pick may belong to another
+              // month, and the query only holds the visible range, so
+              // the list would read "Nothing on this day" for it.
+              const from = arg.startStr.slice(0, 10);
+              const to = arg.endStr.slice(0, 10); // exclusive
+              setSelectedDay((prev) => {
+                if (prev >= from && prev < to) return prev;
+                if (todayIso >= from && todayIso < to) return todayIso;
+                return isoDay(arg.view.currentStart);
+              });
             }}
             dateClick={(arg) => setSelectedDay(arg.dateStr.slice(0, 10))}
             eventClick={(arg) => {
