@@ -47,16 +47,29 @@ export function RunList() {
     );
   }
 
-  if (runsQuery.isError || manualQuery.isError) {
-    const err = (runsQuery.error ?? manualQuery.error) as Error | null;
+  // Both sources failed: nothing to show but the error.
+  if (runsQuery.isError && manualQuery.isError) {
     return (
       <Surface>
         <SurfaceMessage tone="error">
-          Could not load activities: {err?.message ?? "please retry."}
+          Could not load activities:{" "}
+          {(runsQuery.error as Error | null)?.message ?? "please retry."}
         </SurfaceMessage>
       </Surface>
     );
   }
+  // One failed: keep what did load on screen and say which half is
+  // missing, rather than hiding good data behind the error.
+  const partialError = runsQuery.isError
+    ? `Watch runs could not be loaded: ${(runsQuery.error as Error | null)?.message ?? "please retry."}`
+    : manualQuery.isError
+      ? `Logged activities could not be loaded: ${(manualQuery.error as Error | null)?.message ?? "please retry."}`
+      : null;
+  const partialNotice = partialError ? (
+    <Surface>
+      <SurfaceMessage tone="error">{partialError}</SurfaceMessage>
+    </Surface>
+  ) : null;
 
   const runs = runsQuery.data?.runs ?? [];
   const manuals = manualQuery.data?.activities ?? [];
@@ -76,23 +89,33 @@ export function RunList() {
 
   if (items.length === 0) {
     return (
-      <Surface>
-        <SurfaceMessage>No activities logged this week yet.</SurfaceMessage>
-      </Surface>
+      <div className="space-y-3">
+        {partialNotice}
+        <Surface>
+          <SurfaceMessage>
+            {partialError
+              ? "Nothing else to show for this week."
+              : "No activities logged this week yet."}
+          </SurfaceMessage>
+        </Surface>
+      </div>
     );
   }
 
   return (
-    // Two cards per row on a wide screen; `items-start` so a card with a
-    // map preview doesn't stretch its shorter neighbour.
-    <div className="grid gap-3 xl:grid-cols-2 xl:items-start">
-      {items.map((item) =>
-        item.kind === "run" ? (
-          <RunCard key={item.payload.activityId} run={item.payload} />
-        ) : (
-          <ManualActivityCard key={item.payload.id} activity={item.payload} />
-        ),
-      )}
+    <div className="space-y-3">
+      {partialNotice}
+      {/* Two cards per row on a wide screen; `items-start` so a card
+          with a map preview doesn't stretch its shorter neighbour. */}
+      <div className="grid gap-3 xl:grid-cols-2 xl:items-start">
+        {items.map((item) =>
+          item.kind === "run" ? (
+            <RunCard key={item.payload.activityId} run={item.payload} />
+          ) : (
+            <ManualActivityCard key={item.payload.id} activity={item.payload} />
+          ),
+        )}
+      </div>
     </div>
   );
 }
