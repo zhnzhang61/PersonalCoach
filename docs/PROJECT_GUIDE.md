@@ -304,6 +304,14 @@ because the app is read mostly on a phone.
 - A list of like things is one card with divided rows, not one card per
   item; a row opens its editor on tap and destructive actions live
   inside the editor.
+- Edit forms follow the iOS sheet: Cancel and the confirming action are
+  text buttons either side of the title; fields are one grouped list,
+  one field per row, label left and value right; a destructive action
+  is its own group below, and its confirm step is two equal buttons.
+- Never show a native date or select control directly: browsers draw
+  them differently (iOS date inputs overlapped side by side). Show our
+  own text and lay the real control invisibly over the row
+  (`NATIVE_OVERLAY` in `web/components/setup/blocks-section.tsx`).
 - Each class carries its own line-height (headings also weight and
   tracking). Do not pair them with `leading-*`.
 - Font: `--font-ui` is the system UI font. On Apple devices that is San
