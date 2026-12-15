@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, Lightbulb } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ChevronDown } from "lucide-react";
+import { Section, Surface, SurfaceMessage } from "@/components/ui/section";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiGet } from "@/lib/api";
 import type { CoachingTip, CoachingTipsResponse } from "@/lib/types";
@@ -15,9 +15,9 @@ import { cn } from "@/lib/utils";
 // after a discussion converges, so this card is the durable summary
 // of "what we agreed" without scrolling back through chat history.
 //
-// Newest first (API sorts). Rows collapse to title + topic chip;
-// tapping expands the body. The newest tip starts expanded — it's
-// the one the user most likely just discussed.
+// Newest first (API sorts). Rows show title, date and topic; tapping
+// one opens its body. All rows start closed: at reading size one tip
+// fills more than a phone screen, so an open one hid the list.
 
 export function CoachingTips() {
   const query = useQuery({
@@ -26,44 +26,33 @@ export function CoachingTips() {
     staleTime: 30_000,
   });
 
-  // null = "no explicit choice yet" → newest tip auto-expands once
-  // data lands. A Set would allow multi-expand; single-slot keeps the
-  // card compact on the phone where it's mostly read.
+  // The one open row, or null. A Set would allow several open at
+  // once; one keeps the list compact on the phone where it is mostly
+  // read.
   const [expanded, setExpanded] = useState<string | null>(null);
 
   const tips = query.data?.tips ?? [];
-  const effectiveExpanded =
-    expanded ?? (tips.length > 0 ? tips[0].id : null);
+  const effectiveExpanded = expanded;
 
   return (
-    <Card>
-      <CardHeader className="space-y-0">
-        <div className="flex items-center gap-2">
-          <Lightbulb className="size-4 text-warm-accent" />
-          <CardTitle className="text-base">Coaching tips</CardTitle>
-        </div>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Takeaways distilled from coaching conversations.
-        </p>
-      </CardHeader>
-      <CardContent>
+    <Section
+      title="Coaching tips"
+      footnote="Takeaways distilled from coaching conversations."
+    >
+      <Surface>
         {query.isLoading && !query.data ? (
-          <Skeleton className="h-20 w-full" />
+          <Skeleton className="m-4 h-20" />
         ) : query.isError ? (
-          // Same fetch-failure-vs-empty split every card carries
-          // (Codex P3 lesson from #80) — a network blip must not
-          // masquerade as "no tips yet".
-          <p className="py-4 text-center text-sm text-rose-600 dark:text-rose-400">
-            Couldn&rsquo;t load tips —{" "}
+          <SurfaceMessage tone="error">
+            Couldn&rsquo;t load tips:{" "}
             {(query.error as Error | null)?.message ?? "please retry."}
-          </p>
+          </SurfaceMessage>
         ) : tips.length === 0 ? (
-          <p className="py-4 text-center text-sm text-muted-foreground">
-            Nothing here yet — tips land as coaching discussions
-            conclude.
-          </p>
+          <SurfaceMessage>
+            Nothing here yet. Tips land as coaching discussions conclude.
+          </SurfaceMessage>
         ) : (
-          <ul className="space-y-2">
+          <ul className="divide-y divide-border">
             {tips.map((tip) => (
               <li key={tip.id}>
                 <TipRow
@@ -71,7 +60,7 @@ export function CoachingTips() {
                   expanded={effectiveExpanded === tip.id}
                   onToggle={() =>
                     setExpanded(
-                      effectiveExpanded === tip.id ? "" : tip.id,
+                      effectiveExpanded === tip.id ? null : tip.id,
                     )
                   }
                 />
@@ -79,8 +68,8 @@ export function CoachingTips() {
             ))}
           </ul>
         )}
-      </CardContent>
-    </Card>
+      </Surface>
+    </Section>
   );
 }
 
@@ -92,36 +81,29 @@ interface TipRowProps {
 
 function TipRow({ tip, expanded, onToggle }: TipRowProps) {
   return (
-    <div className="rounded-md border border-border bg-background">
+    <div>
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={expanded}
-        className="flex w-full items-center gap-2 p-3 text-left transition-colors hover:bg-muted/30"
+        className="flex min-h-12 w-full items-center gap-3 p-4 text-left transition-colors hover:bg-muted/30"
       >
-        <div className="min-w-0 flex-1 space-y-0.5">
-          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <span className="text-sm font-medium">{tip.title}</span>
-            {tip.topic && (
-              <span className="rounded-full bg-muted/60 px-1.5 py-0.5 text-[10px] text-muted-foreground">
-                {tip.topic}
-              </span>
-            )}
-          </div>
-          <p className="text-[11px] text-muted-foreground">{tip.date}</p>
+        <div className="min-w-0 flex-1">
+          <p className="text-body font-semibold">{tip.title}</p>
+          <p className="text-callout text-muted-foreground">
+            {[tip.date, tip.topic].filter(Boolean).join(" · ")}
+          </p>
         </div>
         <ChevronDown
           className={cn(
-            "size-4 shrink-0 text-muted-foreground transition-transform",
+            "size-5 shrink-0 text-muted-foreground transition-transform",
             expanded && "rotate-180",
           )}
           aria-hidden
         />
       </button>
       {expanded && (
-        <p className="whitespace-pre-line border-t border-border px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
-          {tip.body}
-        </p>
+        <p className="whitespace-pre-line px-4 pb-4 text-body">{tip.body}</p>
       )}
     </div>
   );

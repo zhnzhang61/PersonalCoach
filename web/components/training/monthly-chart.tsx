@@ -3,13 +3,14 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Bar, BarChart, Brush, CartesianGrid, XAxis, YAxis } from "recharts";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
+import { Section, Surface } from "@/components/ui/section";
+import { Segmented } from "@/components/ui/segmented";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiGet } from "@/lib/api";
 import type { MonthlyStatsResponse } from "@/lib/types";
@@ -79,7 +80,7 @@ export function MonthlyChart() {
   const [activity, setActivity] = useState<ActivityKey>("running");
   const [metric, setMetric] = useState<MetricKey>("miles");
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error } = useQuery({
     queryKey: ["training", "monthly-stats", activity],
     queryFn: () =>
       apiGet<MonthlyStatsResponse>(
@@ -116,45 +117,34 @@ export function MonthlyChart() {
   })();
 
   return (
-    <Card>
-      <CardHeader className="space-y-3">
-        <CardTitle className="text-base">Historical stats</CardTitle>
-        <div className="-mx-1 flex gap-1 overflow-x-auto pb-1 [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
-          {ACTIVITIES.map((a) => (
-            <button
-              key={a.key}
-              type="button"
-              onClick={() => {
-                setActivity(a.key);
-                // Pace is run-only — bounce to Miles when leaving running.
-                if (a.key !== "running" && metric === "avg_pace_dec") {
-                  setMetric("miles");
-                }
-              }}
-              className={pillClass(activity === a.key)}
-            >
-              {a.label}
-            </button>
-          ))}
-        </div>
-        <div className="-mx-1 flex gap-1 overflow-x-auto pb-1 [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
-          {visibleMetrics.map((m) => (
-            <button
-              key={m.key}
-              type="button"
-              onClick={() => setMetric(m.key)}
-              className={pillClass(metric === m.key)}
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
-      </CardHeader>
-      <CardContent>
+    <Section title="History">
+      <Surface className="space-y-3 p-4">
+        <Segmented
+          label="Activity type"
+          options={ACTIVITIES.map((a) => ({ value: a.key, label: a.label }))}
+          value={activity}
+          onChange={(key) => {
+            setActivity(key);
+            // Pace only exists for running; fall back when leaving it.
+            if (key !== "running" && metric === "avg_pace_dec") {
+              setMetric("miles");
+            }
+          }}
+        />
+        <Segmented
+          label="Metric"
+          options={visibleMetrics.map((m) => ({ value: m.key, label: m.label }))}
+          value={metricSpec.key}
+          onChange={setMetric}
+        />
         {isLoading ? (
           <Skeleton className="h-64 w-full" />
+        ) : isError ? (
+          <p className="text-callout text-rose-700 dark:text-rose-400">
+            Could not load history: {(error as Error).message}
+          </p>
         ) : months.length === 0 ? (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-callout text-muted-foreground">
             No data for this activity yet.
           </p>
         ) : (
@@ -166,7 +156,7 @@ export function MonthlyChart() {
                 tickLine={false}
                 axisLine={false}
                 tickMargin={6}
-                fontSize={10}
+                fontSize={11}
                 tickFormatter={fmtMonth}
                 // Recharts auto-thins ticks to fit the axis; keep first/last
                 // visible so the time range is always anchored.
@@ -177,7 +167,7 @@ export function MonthlyChart() {
                 tickLine={false}
                 axisLine={false}
                 tickMargin={6}
-                fontSize={10}
+                fontSize={11}
                 domain={yDomain}
                 allowDataOverflow={false}
                 tickFormatter={(v: number) =>
@@ -233,13 +223,7 @@ export function MonthlyChart() {
             </BarChart>
           </ChartContainer>
         )}
-      </CardContent>
-    </Card>
+      </Surface>
+    </Section>
   );
 }
-
-const pillClass = (active: boolean): string =>
-  "shrink-0 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors " +
-  (active
-    ? "border-foreground bg-foreground text-background"
-    : "border-border bg-background text-muted-foreground hover:text-foreground");

@@ -135,7 +135,7 @@ with charts (taller) and tables full-width below.
 |---|---|---|
 | Health | `/` | Today's check-in card, context-events card, readiness, recovery/sleep charts |
 | Activity | `/activity` | Run list + per-run detail (`/activity/[id]`): map (outdoor only) → run summary block → folded telemetry drawer (resp-vs-HR scatter + flippable resp×HR candles vs. own history) + "Ask AI about this run" |
-| Training | `/training` | Cycle overview, monthly chart, plan calendar, upcoming planned workouts (editable; the editor is full-screen on phones and its notes box grows to show the whole description), strength sessions (read-only movement guide with pictures: `GET /api/strength-sessions` reads `data/manual_inputs/strength_sessions.json`, pictures come from `data/exercise-images/` via `GET /api/exercise-images/{name}`; the coach edits both, no code change to add a movement), coaching tips (read-only, coach-appended via `POST /api/coaching-tips`) |
+| Training | `/training` | In reading order: next 14 days of planned workouts (a row opens a full-screen read view of the session; Edit and Delete live there, and `+ Add` creates one), strength sessions (read-only movement guide with pictures: `GET /api/strength-sessions` reads `data/manual_inputs/strength_sessions.json`, pictures come from `data/exercise-images/` via `GET /api/exercise-images/{name}`; the coach edits both, no code change to add a movement), calendar (month grid; on phones events are coloured bars and the picked day's events are listed under the grid), history chart, cycle (cycle/week picker, totals, effort table, weekly miles), coaching tips (read-only, collapsed rows, coach-appended via `POST /api/coaching-tips`) |
 | Coach | `/coach` | Session-based chat thread (streaming), action pills, day dividers, live tool-call chips while the agent works (hidden once the answer lands) |
 | Setup | `/setup` | Garmin sync (source shown; official API by default), Strava connect, training blocks; pull-to-refresh runs a 7-day sync (the twice-daily LaunchAgent runs the official sync with a 30-day window) |
 
@@ -311,7 +311,7 @@ because the app is read mostly on a phone.
 - Never show a native date or select control directly: browsers draw
   them differently (iOS date inputs overlapped side by side). Show our
   own text and lay the real control invisibly over the row
-  (`NATIVE_OVERLAY` in `web/components/setup/blocks-section.tsx`).
+  (`NATIVE_OVERLAY` in `web/components/ui/form-rows.tsx`).
 - Each class carries its own line-height (headings also weight and
   tracking). Do not pair them with `leading-*`.
 - Font: `--font-ui` is the system UI font. On Apple devices that is San
@@ -320,9 +320,23 @@ because the app is read mostly on a phone.
   for numbers.
 - Controls inside v2: 15px labels, 44px minimum height; fields 17px.
 - A page opts in with `type-v2` on its root element. Converted so far:
-  `/setup`. Pages not yet converted still use raw `text-xs`/`text-sm`
-  and, because `--font-sans` was never mapped to a real font, render
-  body text in the browser default serif.
+  `/setup`, `/training`. The font is global (`--font-sans` maps to
+  `--font-ui`), so pages not yet converted already read in the UI font;
+  they keep raw `text-xs`/`text-sm` sizes and serif headings until
+  converted.
+- Building blocks for v2 pages, in `web/components/ui/`: `section.tsx`
+  (`Section` = heading above, footnote below; `Surface` = the card;
+  `SurfaceMessage` = loading/error/empty line), `segmented.tsx` (one
+  choice of a few), `stat-tile.tsx` (a number with its name),
+  `select-row.tsx` and `form-rows.tsx` (grouped form rows, the title
+  bar with Cancel / Save, the delete group with its confirm). Build a
+  page from these before writing new markup.
+- Page title (`page-header.tsx`): the large title scrolls away and a
+  44px bar with the same title fades in at the top.
+- Fixed exceptions to the 12px floor: tab-bar labels and chart axis
+  ticks are 11px.
+- Read before edit: a row opens a read view of its item
+  (`training/workout-sheet.tsx`); Edit is an action inside that view.
 - `web/lib/utils.ts` registers the eight size names with tailwind-merge.
   A new size token must be added there too, or `cn()` will treat it as a
   colour and drop it next to `text-muted-foreground`.

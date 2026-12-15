@@ -2,10 +2,18 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Loader2, Trash2, X } from "lucide-react";
 import { apiDelete, apiPost, apiPut } from "@/lib/api";
 import type { PlannedWorkout, PlannedWorkoutType } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import {
+  BAR_ACTION,
+  BAR_ACTION_PRIMARY,
+  ChoiceRow,
+  DateRow,
+  DeleteGroup,
+  FormGroup,
+  SheetBar,
+  TextRow,
+} from "@/components/ui/form-rows";
 
 // Edit/create modal for planned workouts (PR P4b).
 //
@@ -28,8 +36,14 @@ import { cn } from "@/lib/utils";
 // readable without scrolling inside a small box.
 //
 // Delete is only shown in edit mode (you can't delete what hasn't
-// been created). Confirmation gate is intentionally light — single-
-// user dev app, undo is just "ask the coach to re-plan it".
+// been created) and asks once before it acts.
+
+// Full screen on a phone, a centred dialog from `sm` up. Shared with the
+// read view (workout-sheet.tsx) so opening Edit from it does not jump.
+export const SHEET_BACKDROP =
+  "fixed inset-0 z-50 flex items-stretch justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-6";
+export const SHEET_PANEL =
+  "flex h-dvh w-full flex-col bg-card shadow-xl sm:h-auto sm:max-h-[90vh] sm:max-w-2xl sm:rounded-xl";
 
 const TYPES: PlannedWorkoutType[] = [
   "easy",
@@ -89,6 +103,7 @@ export function EditWorkoutModal({
   onSaved,
 }: EditWorkoutModalProps) {
   const [form, setForm] = useState<FormState>(() => toForm(initial, defaultDate));
+  const [confirmDel, setConfirmDel] = useState(false);
 
   // Close on Escape — small but expected, and the alternative
   // (clicking outside the panel) doesn't work well on mobile.
@@ -201,247 +216,160 @@ export function EditWorkoutModal({
     onSuccess: () => onSaved(),
   });
 
+  const busy = save.isPending || del.isPending;
+  const mutationError = [
+    (save.error as Error | null)?.message,
+    (del.error as Error | null)?.message,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-stretch justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-6"
+      className={SHEET_BACKDROP}
       onClick={(e) => {
         // Click on backdrop (not the panel) closes the modal.
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex h-dvh w-full flex-col bg-card shadow-xl sm:h-auto sm:max-h-[90vh] sm:max-w-2xl sm:rounded-xl">
-        <div className="flex shrink-0 items-start justify-between border-b border-border px-5 pb-3 pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-6 sm:pt-5">
-          <div>
-            <h2 className="font-heading text-lg font-semibold">
-              {mode === "create" ? "Schedule workout" : "Edit workout"}
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              {mode === "create"
-                ? "Lands on your Google Calendar (silent — no notification)."
-                : "Edits sync back to Google Calendar automatically."}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-full p-2 text-muted-foreground transition-colors hover:bg-muted/40"
-            aria-label="Close"
-          >
-            <X className="size-5" />
-          </button>
+      <div className={`type-v2 ${SHEET_PANEL}`}>
+        <div className="shrink-0 border-b border-border px-5 pb-1 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-6 sm:pt-2">
+          <SheetBar
+            title={mode === "create" ? "New workout" : "Edit workout"}
+            left={
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={busy}
+                className={BAR_ACTION}
+              >
+                Cancel
+              </button>
+            }
+            right={
+              <button
+                type="button"
+                onClick={() => save.mutate()}
+                // Block Save when EITHER mutation is in flight (Save then
+                // Delete, or the reverse, would race: PUT on a deleted
+                // row, or DELETE orphaning the calendar event), and when
+                // pace is unparseable (it would silently clear a stored
+                // target).
+                disabled={busy || paceParseError}
+                className={BAR_ACTION_PRIMARY}
+              >
+                {save.isPending ? "Saving…" : mode === "create" ? "Add" : "Save"}
+              </button>
+            }
+          />
         </div>
 
-        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4 sm:px-6">
-          <Field label="Date">
-            <input
-              type="date"
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4 sm:px-6">
+          <FormGroup>
+            <DateRow
+              label="Date"
               value={form.date}
               min={minDate}
               max={maxDate}
-              onChange={(e) => setForm((f) => ({ ...f, date: e.target.value }))}
-              className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-warm-accent/40"
+              onChange={(v) => setForm((f) => ({ ...f, date: v }))}
             />
-          </Field>
+            <ChoiceRow
+              label="Type"
+              value={form.type}
+              options={TYPES}
+              onChange={(v) => setForm((f) => ({ ...f, type: v }))}
+            />
+          </FormGroup>
 
-          <Field label="Type">
-            <div className="flex flex-wrap gap-1.5">
-              {TYPES.map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => setForm((f) => ({ ...f, type: t }))}
-                  className={cn(
-                    "rounded-full border px-2.5 py-1 text-xs font-medium capitalize transition-colors",
-                    form.type === t
-                      ? "border-foreground bg-foreground text-background"
-                      : "border-border bg-background text-muted-foreground hover:bg-muted/40",
-                  )}
-                  aria-pressed={form.type === t}
-                >
-                  {t}
-                </button>
-              ))}
-            </div>
-          </Field>
+          <FormGroup>
+            <TextRow
+              label="Distance"
+              value={form.distance_mi}
+              onChange={(v) => setForm((f) => ({ ...f, distance_mi: v }))}
+              placeholder="None"
+              suffix="mi"
+              inputMode="decimal"
+            />
+            <TextRow
+              label="Duration"
+              value={form.duration_min}
+              onChange={(v) => setForm((f) => ({ ...f, duration_min: v }))}
+              placeholder="None"
+              suffix="min"
+              inputMode="numeric"
+            />
+            {/* Pace accepts mm:ss or decimal min/mi; a plain text field so
+                the colon survives (a number field strips it or goes
+                empty, which buildBody would read as "clear this"). */}
+            <TextRow
+              label="Target pace"
+              value={form.target_pace_min_mi}
+              onChange={(v) =>
+                setForm((f) => ({ ...f, target_pace_min_mi: v }))
+              }
+              placeholder="7:30"
+              suffix="/mi"
+              inputMode="text"
+              invalid={paceParseError}
+            />
+            <TextRow
+              label="Target HR"
+              value={form.target_hr}
+              onChange={(v) => setForm((f) => ({ ...f, target_hr: v }))}
+              placeholder="None"
+              suffix="bpm"
+              inputMode="numeric"
+            />
+          </FormGroup>
+          {paceParseError && (
+            <p className="px-1 text-callout text-rose-700 dark:text-rose-400">
+              Write pace as mm:ss (7:30) or decimal minutes (7.5).
+            </p>
+          )}
 
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Distance (mi)">
-              <NumInput
-                value={form.distance_mi}
-                onChange={(v) => setForm((f) => ({ ...f, distance_mi: v }))}
-                placeholder="—"
-                step="0.1"
-              />
-            </Field>
-            <Field label="Duration (min)">
-              <NumInput
-                value={form.duration_min}
-                onChange={(v) => setForm((f) => ({ ...f, duration_min: v }))}
-                placeholder="—"
-                step="1"
-              />
-            </Field>
-            {/* Pace: accept either decimal min/mi or mm:ss. type=text
-                rather than number so the colon survives — runners
-                read pace as "7:30/mi", and `<input type="number">`
-                would either strip the colon (Chrome) or quietly
-                produce an empty value (Firefox), which buildBody
-                then maps to "clear this field" → silent data loss
-                on edit. Parse client-side back to decimal in
-                parsePace(). */}
-            <Field label="Target pace (mm:ss or min/mi)">
-              <input
-                type="text"
-                inputMode="decimal"
-                value={form.target_pace_min_mi}
-                onChange={(e) =>
-                  setForm((f) => ({
-                    ...f,
-                    target_pace_min_mi: e.target.value,
-                  }))
-                }
-                placeholder="7:30  or  7.5"
-                aria-invalid={paceParseError}
-                className={cn(
-                  "w-full rounded-md border bg-background px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-warm-accent/40",
-                  paceParseError
-                    ? "border-rose-500"
-                    : "border-border",
-                )}
-              />
-              {paceParseError && (
-                <p className="mt-1 text-[10px] text-rose-600 dark:text-rose-400">
-                  Use mm:ss (7:30) or decimal min/mi (7.5).
-                </p>
-              )}
-            </Field>
-            <Field label="Target HR (bpm)">
-              <NumInput
-                value={form.target_hr}
-                onChange={(v) => setForm((f) => ({ ...f, target_hr: v }))}
-                placeholder="—"
-                step="1"
-              />
-            </Field>
-          </div>
-
-          <Field label="Notes">
+          <label className="block space-y-2">
+            <span className="px-1 text-callout text-muted-foreground">
+              Description
+            </span>
             <textarea
               value={form.notes}
               onChange={(e) =>
                 setForm((f) => ({ ...f, notes: e.target.value }))
               }
               ref={notesRef}
-              placeholder="workout description, cues…"
+              placeholder="What the session is, step by step."
               rows={6}
-              // text-base on phones: the description is the main thing
-              // read here, and iOS zooms the page when a focused field
-              // is under 16px.
-              className="w-full resize-none overflow-hidden rounded-md border border-border bg-background px-3 py-2 text-base leading-relaxed shadow-sm focus:outline-none focus:ring-2 focus:ring-warm-accent/40 sm:text-sm sm:leading-relaxed"
+              className="w-full resize-none overflow-hidden rounded-xl bg-muted/60 px-4 py-3 text-body outline-none placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring"
             />
-          </Field>
-        </div>
+          </label>
 
-        {(save.isError || del.isError) && (
-          <p className="shrink-0 px-5 pt-2 text-xs text-rose-600 dark:text-rose-400 sm:px-6">
-            {/* Show BOTH errors when both fired (the race the
-                disabled-state below now prevents — but defensive in
-                case the guard ever regresses). */}
-            {[
-              (save.error as Error | null)?.message,
-              (del.error as Error | null)?.message,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
-        )}
-
-        <div className="flex shrink-0 items-center gap-2 border-t border-border px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pb-4">
-          {mode === "edit" && (
-            <button
-              type="button"
-              onClick={() => del.mutate()}
-              // Disable when EITHER mutation is in flight. Without
-              // this, tapping Delete then Save (or vice-versa) races:
-              // PUT lands on a deleted row, or DELETE wins after PUT
-              // and orphans the cal_event_id on disk.
-              disabled={del.isPending || save.isPending}
-              className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/40 px-3 py-1.5 text-xs font-medium text-rose-600 transition-colors hover:bg-rose-500/10 disabled:opacity-50 dark:text-rose-400"
-            >
-              {del.isPending ? (
-                <Loader2 className="size-3 animate-spin" />
-              ) : (
-                <Trash2 className="size-3" />
-              )}
-              Delete
-            </button>
+          {mutationError && (
+            <p className="px-1 text-callout text-rose-700 dark:text-rose-400">
+              {mutationError}
+            </p>
           )}
-          <div className="flex-1" />
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-muted/40"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={() => save.mutate()}
-            // Mirror of the Delete-button guard above: block Save
-            // when EITHER mutation is in flight, plus when pace is
-            // unparseable (would silently clear a stored target).
-            disabled={save.isPending || del.isPending || paceParseError}
-            className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-3.5 py-1.5 text-xs font-medium text-background transition-opacity disabled:opacity-50"
-          >
-            {save.isPending && <Loader2 className="size-3 animate-spin" />}
-            {mode === "create" ? "Save" : "Update"}
-          </button>
+
+          {mode === "edit" && (
+            <DeleteGroup
+              label="Delete workout"
+              confirming={confirmDel}
+              onAsk={() => setConfirmDel(true)}
+              onCancel={() => setConfirmDel(false)}
+              onConfirm={() => del.mutate()}
+              pending={del.isPending}
+              disabled={save.isPending}
+            />
+          )}
+
+          <p className="px-1 text-caption text-muted-foreground">
+            {mode === "create"
+              ? "Lands on your Google Calendar without a notification."
+              : "Changes sync to Google Calendar automatically."}
+          </p>
         </div>
       </div>
     </div>
-  );
-}
-
-function Field({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <label className="block">
-      <span className="mb-1 block text-xs font-medium text-muted-foreground">
-        {label}
-      </span>
-      {children}
-    </label>
-  );
-}
-
-function NumInput({
-  value,
-  onChange,
-  placeholder,
-  step,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  placeholder?: string;
-  step?: string;
-}) {
-  return (
-    <input
-      type="number"
-      inputMode="decimal"
-      min="0"
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      placeholder={placeholder}
-      step={step}
-      className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-warm-accent/40"
-    />
   );
 }

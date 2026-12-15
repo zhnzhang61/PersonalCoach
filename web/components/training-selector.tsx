@@ -8,6 +8,8 @@ import type {
   TrainingWeek,
   WeeksResponse,
 } from "@/lib/types";
+import { SelectRow } from "@/components/ui/select-row";
+import { Surface, SurfaceMessage } from "@/components/ui/section";
 import { useTrainingSelection } from "@/lib/hooks/use-training-selection";
 
 function pickDefaultWeek(weeks: TrainingWeek[], today: string): TrainingWeek | null {
@@ -19,9 +21,6 @@ function pickDefaultWeek(weeks: TrainingWeek[], today: string): TrainingWeek | n
   if (today > weeks[weeks.length - 1].end) return weeks[weeks.length - 1];
   return weeks[0];
 }
-
-const SELECT_CLASS =
-  "w-full appearance-none rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground shadow-sm focus:outline-none focus:ring-2 focus:ring-warm-accent/40 disabled:cursor-not-allowed disabled:opacity-50";
 
 export function TrainingSelector() {
   const { blockId, weekLabel, hydrated, setBlockId, setWeekLabel } =
@@ -66,56 +65,48 @@ export function TrainingSelector() {
   const weeks = weeksQuery.data?.weeks ?? [];
 
   if (blocksQuery.isLoading) {
+    return <div className="h-24 w-full animate-pulse rounded-2xl bg-muted/50" />;
+  }
+
+  if (blocksQuery.isError) {
     return (
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <div className="h-10 w-full animate-pulse rounded-md bg-muted/50 sm:flex-1" />
-        <div className="h-10 w-full animate-pulse rounded-md bg-muted/50 sm:flex-1" />
-      </div>
+      <Surface>
+        <SurfaceMessage tone="error">
+          Could not load training blocks:{" "}
+          {(blocksQuery.error as Error).message}
+        </SurfaceMessage>
+      </Surface>
     );
   }
 
   if (blocks.length === 0) {
     return (
-      <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-300">
-        No training blocks yet. Create one in <strong>Setup</strong> to get
-        started.
-      </div>
+      <Surface>
+        <SurfaceMessage>
+          No training blocks yet. Create one in Setup to get started.
+        </SurfaceMessage>
+      </Surface>
     );
   }
 
+  const block = blocks.find((b) => b.id === blockId);
   return (
-    <div className="flex flex-col gap-2 sm:flex-row">
-      <label className="flex flex-col gap-1 sm:flex-1">
-        <span className="eyebrow text-[10px]">Cycle</span>
-        <select
-          className={SELECT_CLASS}
-          value={blockId ?? ""}
-          onChange={(e) => setBlockId(e.target.value)}
-          aria-label="Training cycle"
-        >
-          {blocks.map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.name} · {b.start_date} → {b.end_date}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1 sm:flex-1">
-        <span className="eyebrow text-[10px]">Week</span>
-        <select
-          className={SELECT_CLASS}
-          value={weekLabel ?? ""}
-          onChange={(e) => setWeekLabel(e.target.value)}
-          disabled={weeks.length === 0}
-          aria-label="Training week"
-        >
-          {weeks.map((w) => (
-            <option key={w.label} value={w.label}>
-              {w.label}
-            </option>
-          ))}
-        </select>
-      </label>
-    </div>
+    <Surface className="divide-y divide-border">
+      <SelectRow
+        label="Cycle"
+        value={blockId ?? ""}
+        display={block?.name ?? "Choose"}
+        onChange={setBlockId}
+        options={blocks.map((b) => ({ value: b.id, label: b.name }))}
+      />
+      <SelectRow
+        label="Week"
+        value={weekLabel ?? ""}
+        display={weekLabel ?? "—"}
+        onChange={setWeekLabel}
+        options={weeks.map((w) => ({ value: w.label, label: w.label }))}
+        disabled={weeks.length === 0}
+      />
+    </Surface>
   );
 }

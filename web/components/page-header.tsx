@@ -1,15 +1,19 @@
-import type { ReactNode } from "react";
+"use client";
 
-// `sticky` (default true) wraps the header in a `sticky top-0` container
-// with a bottom border + blurred background, so the title region stays
-// pinned at viewport top as the page content scrolls beneath it. The
-// `mb-5` on the sticky wrapper gives the page content ~one line-height of
-// breathing room below the border line — without it the first card
-// (e.g. "Today's Check-in") visually crashes into the underline.
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { cn } from "@/lib/utils";
+
+// Page title, iOS large-title style.
 //
-// Pass `sticky={false}` when an ancestor already provides the sticky
-// wrapper (e.g. CoachThread, which pins the title together with its
-// action-pill row in a single sticky block).
+// The big title is ordinary page content and scrolls away. Once it has
+// left the screen a slim bar with the same title fades in at the top.
+// The earlier version pinned the whole large header, which kept ~100px
+// of a phone screen permanently occupied by a word the reader already
+// knows.
+//
+// `sticky` (default true) enables the slim bar. Pass `sticky={false}`
+// when an ancestor provides its own pinned block (CoachThread pins the
+// title together with its action pills).
 //
 // `eyebrow` is `ReactNode` (not just `string`) so callers can pass a
 // client component like <TodayEyebrow /> — that's how Server Component
@@ -26,14 +30,34 @@ export function PageHeader({
   subtitle?: string;
   sticky?: boolean;
 }) {
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const [collapsed, setCollapsed] = useState(false);
+
+  useEffect(() => {
+    if (!sticky) return;
+    const el = titleRef.current;
+    if (!el) return;
+    // "Left the screen" = scrolled under where the slim bar will sit
+    // (44px), so the two never show at once.
+    const io = new IntersectionObserver(
+      ([entry]) => setCollapsed(!entry.isIntersecting),
+      { rootMargin: "-44px 0px 0px 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [sticky]);
+
   const headerEl = (
-    <header className="px-5 pt-8 pb-5 sm:px-8 sm:pt-12">
-      {eyebrow && <div className="eyebrow mb-2">{eyebrow}</div>}
-      <h1 className="font-heading text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl">
+    <header className="px-5 pt-6 pb-4 sm:px-8 sm:pt-10">
+      {eyebrow && <div className="eyebrow mb-1.5">{eyebrow}</div>}
+      <h1
+        ref={titleRef}
+        className="font-heading text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl"
+      >
         {title}
       </h1>
       {subtitle && (
-        <p className="mt-2 max-w-prose text-sm text-muted-foreground sm:text-base">
+        <p className="mt-2 max-w-prose text-callout text-muted-foreground">
           {subtitle}
         </p>
       )}
@@ -41,8 +65,29 @@ export function PageHeader({
   );
   if (!sticky) return headerEl;
   return (
-    <div className="sticky top-0 z-30 mb-5 border-b border-border bg-background/95 backdrop-blur-md">
+    <>
+      {/* Zero-height in the layout (negative margin equal to its own
+          height) so it overlays the content instead of pushing it. The
+          top padding keeps the title clear of the status bar when the
+          app runs full-screen from the home screen. */}
+      <div
+        aria-hidden={!collapsed}
+        className={cn(
+          "sticky top-0 z-30 flex items-end justify-center border-b bg-background/90 backdrop-blur-md transition-opacity duration-150",
+          collapsed
+            ? "border-border opacity-100"
+            : "pointer-events-none border-transparent opacity-0",
+        )}
+        style={{
+          height: "calc(2.75rem + env(safe-area-inset-top))",
+          marginBottom: "calc(-2.75rem - env(safe-area-inset-top))",
+        }}
+      >
+        <span className="flex h-11 items-center text-body font-semibold">
+          {title}
+        </span>
+      </div>
       {headerEl}
-    </div>
+    </>
   );
 }
